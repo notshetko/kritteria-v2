@@ -23,9 +23,8 @@ PanelWindow {
     visible: !fullscreenOnMonitor
     color: "transparent"
     implicitWidth: vertical ? settings.thickness : 0
-    // Keep the content lane at the configured thickness; the island can grow
-    // down into the extra transparent surface without moving the bar modules.
-    implicitHeight: vertical ? 0 : settings.thickness + (island.expanded ? 112 : island.glanceVisible ? 36 : 0)
+    // Let the island's expanded card extend below the bar without reserving that area.
+    implicitHeight: vertical ? 0 : settings.thickness + (island.expanded ? 140 : island.glanceVisible ? 36 : 0)
     exclusiveZone: settings.reserveSpace ? settings.thickness : 0
     exclusionMode: settings.reserveSpace ? ExclusionMode.Normal : ExclusionMode.Ignore
     WlrLayershell.namespace: "kritteria:bar"

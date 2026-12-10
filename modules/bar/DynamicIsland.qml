@@ -32,7 +32,7 @@ Rectangle {
     readonly property bool recording: recorderCheck.exitCode === 0
 
     implicitWidth: pinnedOpen ? Math.max(300, detailRow.implicitWidth + 32) : glanceVisible ? 286 : 154
-    implicitHeight: pinnedOpen ? 148 : glanceVisible ? 76 : 40
+    implicitHeight: pinnedOpen ? 180 : glanceVisible ? 76 : 40
     radius: pinnedOpen ? 24 : height / 2
     color: pinnedOpen ? "#20202d" : glanceVisible ? "#1d1d28" : "#181821"
     border.width: 1
@@ -157,14 +157,14 @@ Rectangle {
         id: detailColumn
         anchors.fill: parent
         anchors.margins: 12
-        spacing: 9
+        spacing: 8
         visible: root.pinnedOpen
         z: 1
 
         Row {
             id: detailRow
             width: parent.width
-            height: 30
+            height: 28
             spacing: 7
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -233,6 +233,22 @@ Rectangle {
                     elide: Text.ElideRight
                 }
                 Row {
+                    spacing: 2
+                    visible: root.player?.isPlaying ?? false
+                    Repeater {
+                        model: 14
+                        Rectangle {
+                            required property int index
+                            width: 3
+                            height: root.visualizerPoints.length > 0
+                                ? Math.max(3, (root.visualizerPoints[index] ?? 0) / 1000 * 24) : 3
+                            radius: 1.5
+                            color: "#cba6f7"
+                            Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                        }
+                    }
+                }
+                Row {
                     spacing: 5
                     Repeater {
                         model: root.players
@@ -267,6 +283,7 @@ Rectangle {
                 color: root.player?.canGoPrevious ? "#f4f3fa" : "#5c5c6e"
                 MouseArea {
                     anchors.fill: parent
+                    anchors.margins: -6
                     acceptedButtons: Qt.LeftButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.player?.previous()
@@ -281,6 +298,7 @@ Rectangle {
                 color: "#f4f3fa"
                 MouseArea {
                     anchors.fill: parent
+                    anchors.margins: -6
                     acceptedButtons: Qt.LeftButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.player?.togglePlaying()
@@ -295,6 +313,7 @@ Rectangle {
                 color: root.player?.canGoNext ? "#f4f3fa" : "#5c5c6e"
                 MouseArea {
                     anchors.fill: parent
+                    anchors.margins: -6
                     acceptedButtons: Qt.LeftButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.player?.next()
@@ -355,10 +374,5 @@ Rectangle {
     onActivitiesChanged: {
         if (!root.activities.some(activity => activity.id === root.selectedActivity))
             root.selectedActivity = root.activities[0]?.id ?? ""
-    }
-
-    Process {
-        id: startRecording
-        command: ["bash", "-lc", "region=\"$(slurp)\" || exit 1; mkdir -p \"$HOME/Videos\"; wf-recorder --pixel-format yuv420p -g \"$region\" -f \"$HOME/Videos/grabacion_$(date +%Y-%m-%d_%H.%M.%S).mp4\""]
     }
 }
