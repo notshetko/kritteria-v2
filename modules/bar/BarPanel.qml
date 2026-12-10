@@ -37,8 +37,6 @@ PanelWindow {
         right: settings.edge === "right" || !vertical
     }
 
-    // Rotating the layout keeps modules in their natural horizontal orientation
-    // while allowing the panel itself to dock on either vertical edge.
     Item {
         id: layoutViewport
         anchors.centerIn: parent
@@ -51,19 +49,28 @@ PanelWindow {
 
             Rectangle {
                 anchors.fill: parent
-                color: "#11111b"
+                color: "#101018"
                 opacity: 0.94
+            }
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: "#30303d"
+                opacity: 0.75
             }
 
             Rectangle {
-                id: leftGroup
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 width: leftRow.implicitWidth + 28
                 height: 40
                 radius: 20
-                color: "#1e1e2e"
+                color: "#1c1c28"
+                border.width: 1
+                border.color: "#292936"
 
                 Row {
                     id: leftRow
@@ -78,6 +85,7 @@ PanelWindow {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 210
+                        spacing: 1
                         Text {
                             width: parent.width
                             text: ToplevelManager.activeToplevel?.appId ?? ""
@@ -88,8 +96,8 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: ToplevelManager.activeToplevel?.title ?? "Escritorio"
-                            color: "white"
-                            font.pixelSize: 13
+                            color: "#f2f2f7"
+                            font.pixelSize: 12
                             elide: Text.ElideRight
                         }
                     }
@@ -104,17 +112,22 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: rightRow.implicitWidth + 24
+                width: rightRow.implicitWidth + 20
                 height: 40
                 radius: 20
-                color: "#1e1e2e"
+                color: "#1c1c28"
+                border.width: 1
+                border.color: "#292936"
 
                 Row {
                     id: rightRow
                     anchors.centerIn: parent
-                    spacing: 8
+                    spacing: 5
                     Teclado { anchors.verticalCenter: parent.verticalCenter }
+                    Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#454554" }
                     BotonesUtilidad { anchors.verticalCenter: parent.verticalCenter }
+                    Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#454554" }
+                    SystemButtons { anchors.verticalCenter: parent.verticalCenter }
                 }
             }
         }
