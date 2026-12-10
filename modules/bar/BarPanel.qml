@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
-import QtQuick.Window
 import qs.modules.bar
 import qs.modules.botones
 import qs.modules.teclado
@@ -21,9 +20,10 @@ FloatingWindow {
 
     screen: monitor
     visible: !fullscreenOnMonitor
-    visibility: Window.FullScreen
     title: "Kritteria v2 — debug bar"
     color: "transparent"
+    width: monitor ? monitor.width : 1280
+    height: monitor ? monitor.height : 720
 
     // The full-screen window is only a debug canvas; the actual bar stays a
     // compact strip at the configured edge.
@@ -31,7 +31,6 @@ FloatingWindow {
         id: viewport
         anchors.fill: parent
 
-        readonly property real barThickness: root.settings.thickness
         readonly property real contentWidth: root.vertical ? parent.height : parent.width
         readonly property real contentHeight: root.settings.thickness
 
