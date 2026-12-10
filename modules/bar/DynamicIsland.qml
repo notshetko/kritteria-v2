@@ -9,6 +9,9 @@ Rectangle {
 
     readonly property var players: Mpris.players.values
     property string selectedPlayerId: ""
+    // Keep this binding read-only. Mutating selectedPlayerId from onPlayerChanged
+    // creates a feedback loop: player depends on selectedPlayerId and selecting
+    // a fallback player writes back into the same dependency.
     readonly property var player: {
         const selected = root.players.find(p => p.identity === root.selectedPlayerId)
         return selected ?? root.players.find(p => p.isPlaying) ?? root.players[0] ?? null
@@ -70,7 +73,6 @@ Rectangle {
         onTriggered: recorderCheck.running = true
     }
 
-    // A background click toggles the detailed island. Child controls sit above it.
     MouseArea {
         anchors.fill: parent
         z: 0
@@ -83,7 +85,6 @@ Rectangle {
         precision: SystemClock.Minutes
     }
 
-    // Rest: quiet clock with a tiny live-activity cue rather than permanent media controls.
     Row {
         anchors.centerIn: parent
         spacing: 8
@@ -113,7 +114,6 @@ Rectangle {
         }
     }
 
-    // Hover glance: summary of all live activities; each chip selects its own face.
     Row {
         id: glanceRow
         anchors.fill: parent
@@ -153,7 +153,6 @@ Rectangle {
         }
     }
 
-    // Expanded island: one active face, with activity chips to switch between concurrent work.
     Column {
         id: detailColumn
         anchors.fill: parent
@@ -246,6 +245,7 @@ Rectangle {
                             MouseArea {
                                 anchors.fill: parent
                                 anchors.margins: -5
+                                acceptedButtons: Qt.LeftButton
                                 onClicked: root.selectedPlayerId = modelData.identity
                             }
                         }
@@ -265,7 +265,12 @@ Rectangle {
                 font.family: "Material Symbols Rounded"
                 font.pixelSize: 19
                 color: root.player?.canGoPrevious ? "#f4f3fa" : "#5c5c6e"
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.previous() }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.player?.previous()
+                }
             }
             Text {
                 visible: root.selectedActivity === "media" && root.player !== null
@@ -274,7 +279,12 @@ Rectangle {
                 font.family: "Material Symbols Rounded"
                 font.pixelSize: 21
                 color: "#f4f3fa"
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.togglePlaying() }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.player?.togglePlaying()
+                }
             }
             Text {
                 visible: root.selectedActivity === "media" && root.player !== null
@@ -283,7 +293,12 @@ Rectangle {
                 font.family: "Material Symbols Rounded"
                 font.pixelSize: 19
                 color: root.player?.canGoNext ? "#f4f3fa" : "#5c5c6e"
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.next() }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.player?.next()
+                }
             }
 
             Column {
@@ -301,7 +316,12 @@ Rectangle {
                 radius: 21
                 color: "#492732"
                 Text { anchors.centerIn: parent; text: "stop"; font.family: "Material Symbols Rounded"; font.pixelSize: 21; color: "#f38ba8" }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["pkill", "-x", "wf-recorder"]) }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(["pkill", "-x", "wf-recorder"])
+                }
             }
 
             Column {
@@ -335,12 +355,6 @@ Rectangle {
     onActivitiesChanged: {
         if (!root.activities.some(activity => activity.id === root.selectedActivity))
             root.selectedActivity = root.activities[0]?.id ?? ""
-    }
-    onPlayerChanged: {
-        if (!root.player)
-            root.selectedPlayerId = ""
-        else if (!root.selectedPlayerId || !root.players.some(p => p.identity === root.selectedPlayerId))
-            root.selectedPlayerId = root.player.identity
     }
 
     Process {
