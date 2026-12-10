@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Hyprland
 import QtQuick
+import QtQuick.Window
 import qs.modules.bar
 import qs.modules.botones
 import qs.modules.teclado
@@ -20,16 +21,13 @@ FloatingWindow {
 
     screen: monitor
     visible: !fullscreenOnMonitor
+    visibility: Window.FullScreen
     title: "Kritteria v2 — debug bar"
     color: "transparent"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-    x: monitor ? monitor.geometry.x : 0
-    y: monitor ? monitor.geometry.y : 0
-    width: monitor ? monitor.geometry.width : 1280
-    height: monitor ? monitor.geometry.height : 720
 
-    // The top-level window covers the monitor during debugging, but the bar
-    // content remains a compact strip at the configured edge.
+    // The full-screen window is only a debug canvas; the actual bar stays a
+    // compact strip at the configured edge.
     Item {
         id: viewport
         anchors.fill: parent
@@ -45,15 +43,12 @@ FloatingWindow {
             rotation: root.vertical ? 90 : 0
             x: {
                 if (!root.vertical) return 0
-                const rotatedWidth = height
                 return root.settings.edge === "left"
-                    ? (rotatedWidth - width) / 2
-                    : viewport.width - (rotatedWidth + width) / 2
+                    ? (viewport.width - width) / 2
+                    : (viewport.width + width) / 2
             }
-            y: {
-                if (root.vertical) return (viewport.height - height) / 2
-                return root.settings.edge === "bottom" ? viewport.height - height : 0
-            }
+            y: root.vertical ? (viewport.height - height) / 2
+                : root.settings.edge === "bottom" ? viewport.height - height : 0
             transformOrigin: Item.Center
 
             Rectangle {
