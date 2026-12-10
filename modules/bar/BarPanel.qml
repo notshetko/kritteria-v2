@@ -23,7 +23,9 @@ PanelWindow {
     visible: !fullscreenOnMonitor
     color: "transparent"
     implicitWidth: vertical ? settings.thickness : 0
-    implicitHeight: vertical ? 0 : settings.thickness
+    // Keep the content lane at the configured thickness; the island can grow
+    // down into the extra transparent surface without moving the bar modules.
+    implicitHeight: vertical ? 0 : settings.thickness + (island.expanded ? 112 : island.glanceVisible ? 36 : 0)
     exclusiveZone: settings.reserveSpace ? settings.thickness : 0
     exclusionMode: settings.reserveSpace ? ExclusionMode.Normal : ExclusionMode.Ignore
     WlrLayershell.namespace: "kritteria:bar"
@@ -39,9 +41,11 @@ PanelWindow {
 
     Item {
         id: layoutViewport
-        anchors.centerIn: parent
+        anchors.top: parent.top
         width: root.vertical ? parent.height : parent.width
-        height: root.vertical ? parent.width : parent.height
+        height: root.vertical ? parent.width : settings.thickness
+        anchors.horizontalCenter: root.vertical ? undefined : parent.horizontalCenter
+        anchors.verticalCenter: root.vertical ? parent.verticalCenter : undefined
         rotation: root.vertical ? 90 : 0
 
         Item {
@@ -105,7 +109,10 @@ PanelWindow {
             }
 
             DynamicIsland {
-                anchors.centerIn: parent
+                id: island
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.topMargin: 4
             }
 
             Rectangle {

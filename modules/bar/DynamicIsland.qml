@@ -1,33 +1,48 @@
 import Quickshell
-import QtQuick
-import Quickshell.Services.Mpris
 import Quickshell.Io
+import Quickshell.Services.Mpris
+import QtQuick
+import qs.modules.bar
 
 Rectangle {
     id: root
 
+    readonly property var players: Mpris.players.values
+    property string selectedPlayerId: ""
     readonly property var player: {
-        const players = Mpris.players.values
-        return players.find(p => p.isPlaying) ?? players[0] ?? null
+        const selected = root.players.find(p => p.identity === root.selectedPlayerId)
+        return selected ?? root.players.find(p => p.isPlaying) ?? root.players[0] ?? null
     }
     property var visualizerPoints: []
     property bool pinnedOpen: false
-    readonly property bool expanded: pinnedOpen || hover.hovered
+    property bool glanceVisible: hover.hovered
+    readonly property bool expanded: pinnedOpen
+    readonly property var activities: {
+        const list = []
+        if (root.player && ((root.player.trackTitle ?? "") !== "" || root.player.isPlaying))
+            list.push({ id: "media", icon: "music_note", title: root.player.trackTitle || root.player.identity || "Reproductor" })
+        if (root.recording)
+            list.push({ id: "recording", icon: "fiber_manual_record", title: "Grabación de pantalla" })
+        return list
+    }
+    property string selectedActivity: ""
+    readonly property bool recording: recorderCheck.exitCode === 0
 
-    implicitWidth: expanded ? expandedRow.implicitWidth + 30 : 154
-    implicitHeight: 40
-    radius: height / 2
-    color: expanded ? "#20202d" : "#181821"
+    implicitWidth: pinnedOpen ? Math.max(300, detailRow.implicitWidth + 32) : glanceVisible ? 286 : 154
+    implicitHeight: pinnedOpen ? 148 : glanceVisible ? 76 : 40
+    radius: pinnedOpen ? 24 : height / 2
+    color: pinnedOpen ? "#20202d" : glanceVisible ? "#1d1d28" : "#181821"
     border.width: 1
-    border.color: expanded ? "#48485e" : "#343441"
+    border.color: pinnedOpen ? "#55556b" : glanceVisible ? "#424251" : "#343441"
     clip: true
 
     Behavior on implicitWidth {
         NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
     }
-    Behavior on color {
-        ColorAnimation { duration: 180 }
+    Behavior on implicitHeight {
+        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
     }
+    Behavior on color { ColorAnimation { duration: 180 } }
 
     HoverHandler { id: hover }
 
@@ -43,18 +58,37 @@ Rectangle {
         onRunningChanged: if (!running) root.visualizerPoints = []
     }
 
-    // Compact state: the clock and a subtle live-media cue. Hover or click to expand.
+    Process {
+        id: recorderCheck
+        command: ["pgrep", "-x", "wf-recorder"]
+        running: true
+    }
+    Timer {
+        interval: 1500
+        repeat: true
+        running: true
+        onTriggered: recorderCheck.running = true
+    }
+
+    // A background click toggles the detailed island. Child controls sit above it.
+    MouseArea {
+        anchors.fill: parent
+        z: 0
+        acceptedButtons: Qt.LeftButton
+        onClicked: root.pinnedOpen = !root.pinnedOpen
+    }
+
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
+
+    // Rest: quiet clock with a tiny live-activity cue rather than permanent media controls.
     Row {
-        id: compactRow
         anchors.centerIn: parent
         spacing: 8
-        visible: !root.expanded
-        opacity: visible ? 1 : 0
-
-        SystemClock {
-            id: clock
-            precision: SystemClock.Minutes
-        }
+        visible: !root.glanceVisible && !root.pinnedOpen
+        z: 1
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(clock.date, "ddd, dd/MM")
@@ -69,114 +103,248 @@ Rectangle {
             font.pixelSize: 13
             font.bold: true
         }
-        Image {
-            visible: root.player !== null
-            width: 22
-            height: 22
-            anchors.verticalCenter: parent.verticalCenter
-            source: root.player?.trackArtUrl ?? ""
-            sourceSize.width: 44
-            sourceSize.height: 44
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
         Text {
-            visible: root.player === null
+            visible: root.activities.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            text: "expand_more"
+            text: root.activities[0]?.icon ?? ""
             font.family: "Material Symbols Rounded"
-            font.pixelSize: 16
-            color: "#85859a"
+            font.pixelSize: 17
+            color: root.recording ? "#f38ba8" : "#cba6f7"
         }
     }
 
+    // Hover glance: summary of all live activities; each chip selects its own face.
     Row {
-        id: expandedRow
-        anchors.centerIn: parent
+        id: glanceRow
+        anchors.fill: parent
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
         spacing: 9
-        visible: root.expanded
-        opacity: visible ? 1 : 0
+        visible: root.glanceVisible && !root.pinnedOpen
+        z: 1
 
-        Image {
-            visible: root.player !== null
-            width: 30
-            height: 30
-            anchors.verticalCenter: parent.verticalCenter
-            source: root.player?.trackArtUrl ?? ""
-            sourceSize.width: 60
-            sourceSize.height: 60
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-        }
-        Column {
-            visible: root.player !== null
-            width: 132
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 1
-            Text {
-                width: parent.width
-                text: root.player?.trackTitle ?? ""
-                color: "#f4f3fa"
-                font.pixelSize: 11
-                font.bold: true
-                elide: Text.ElideRight
-            }
-            Text {
-                width: parent.width
-                text: root.player?.trackArtist ?? ""
-                color: "#a6adc8"
-                font.pixelSize: 10
-                elide: Text.ElideRight
-            }
-        }
         Text {
-            visible: root.player !== null
             anchors.verticalCenter: parent.verticalCenter
-            text: root.player?.isPlaying ? "pause" : "play_arrow"
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 19
+            text: Qt.formatDateTime(clock.date, "hh:mm")
             color: "#f4f3fa"
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.togglePlaying() }
+            font.pixelSize: 13
+            font.bold: true
         }
-        Text {
-            visible: root.player !== null
-            anchors.verticalCenter: parent.verticalCenter
-            text: "skip_next"
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 19
-            color: "#f4f3fa"
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.next() }
-        }
-        Row {
-            visible: root.player !== null && root.player.isPlaying
-            spacing: 2
-            anchors.verticalCenter: parent.verticalCenter
-            Repeater {
-                model: 12
-                Rectangle {
-                    required property int index
-                    width: 2
-                    height: root.visualizerPoints.length > 0
-                        ? Math.max(3, (root.visualizerPoints[index] ?? 0) / 1000 * 20) : 3
-                    radius: 1
-                    color: "#cba6f7"
-                    Behavior on height { NumberAnimation { duration: 90 } }
+        Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: "#454554" }
+        Repeater {
+            model: root.activities
+            delegate: IslandActivity {
+                required property var modelData
+                anchors.verticalCenter: parent.verticalCenter
+                icon: modelData.icon
+                title: modelData.title
+                onActivated: {
+                    root.selectedActivity = modelData.id
+                    root.pinnedOpen = true
                 }
             }
         }
         Text {
-            visible: root.player === null
+            visible: root.activities.length === 0
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "ddd, dd/MM · hh:mm")
-            color: "#f4f3fa"
+            text: Qt.formatDateTime(clock.date, "ddd, dd MMMM yyyy")
+            color: "#c7c7d4"
             font.pixelSize: 12
         }
     }
 
-    MouseArea {
+    // Expanded island: one active face, with activity chips to switch between concurrent work.
+    Column {
+        id: detailColumn
         anchors.fill: parent
-        z: -1
-        acceptedButtons: Qt.LeftButton
-        onClicked: root.pinnedOpen = !root.pinnedOpen
+        anchors.margins: 12
+        spacing: 9
+        visible: root.pinnedOpen
+        z: 1
+
+        Row {
+            id: detailRow
+            width: parent.width
+            height: 30
+            spacing: 7
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.selectedActivity === "recording" ? "fiber_manual_record"
+                    : root.selectedActivity === "media" ? "music_note" : "schedule"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 18
+                color: root.selectedActivity === "recording" ? "#f38ba8" : "#cba6f7"
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.selectedActivity === "recording" ? "Grabación activa"
+                    : root.selectedActivity === "media" ? (root.player?.trackTitle ?? "Reproduciendo")
+                    : Qt.formatDateTime(clock.date, "dddd, dd MMMM")
+                width: parent.width - 90
+                elide: Text.ElideRight
+                color: "#f4f3fa"
+                font.pixelSize: 12
+                font.bold: true
+            }
+            Item { width: 1; height: 1 }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(clock.date, "hh:mm")
+                color: "#a6adc8"
+                font.pixelSize: 11
+            }
+        }
+
+        Rectangle { width: parent.width; height: 1; color: "#373744" }
+
+        Row {
+            width: parent.width
+            height: 74
+            spacing: 10
+
+            Image {
+                visible: root.selectedActivity === "media" && root.player !== null
+                width: 66
+                height: 66
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.player?.trackArtUrl ?? ""
+                sourceSize.width: 132
+                sourceSize.height: 132
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
+            Column {
+                visible: root.selectedActivity === "media" && root.player !== null
+                width: parent.width - 136
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
+                Text {
+                    width: parent.width
+                    text: root.player?.trackTitle ?? ""
+                    color: "#f4f3fa"
+                    font.pixelSize: 12
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: [root.player?.trackArtist ?? "", root.player?.identity ?? ""].filter(v => v !== "").join(" · ")
+                    color: "#a6adc8"
+                    font.pixelSize: 10
+                    elide: Text.ElideRight
+                }
+                Row {
+                    spacing: 5
+                    Repeater {
+                        model: root.players
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: modelData === root.player ? "#cba6f7" : "#626276"
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -5
+                                onClicked: root.selectedPlayerId = modelData.identity
+                            }
+                        }
+                    }
+                    Text {
+                        visible: root.players.length > 1
+                        text: "cambiar reproductor"
+                        color: "#85859a"
+                        font.pixelSize: 9
+                    }
+                }
+            }
+            Text {
+                visible: root.selectedActivity === "media" && root.player !== null
+                anchors.verticalCenter: parent.verticalCenter
+                text: "skip_previous"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 19
+                color: root.player?.canGoPrevious ? "#f4f3fa" : "#5c5c6e"
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.previous() }
+            }
+            Text {
+                visible: root.selectedActivity === "media" && root.player !== null
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.player?.isPlaying ? "pause" : "play_arrow"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 21
+                color: "#f4f3fa"
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.togglePlaying() }
+            }
+            Text {
+                visible: root.selectedActivity === "media" && root.player !== null
+                anchors.verticalCenter: parent.verticalCenter
+                text: "skip_next"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 19
+                color: root.player?.canGoNext ? "#f4f3fa" : "#5c5c6e"
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.player?.next() }
+            }
+
+            Column {
+                visible: root.selectedActivity === "recording"
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Text { text: "wf-recorder está grabando"; color: "#f4f3fa"; font.pixelSize: 12; font.bold: true }
+                Text { text: "Clic en detener para finalizar"; color: "#a6adc8"; font.pixelSize: 10 }
+            }
+            Rectangle {
+                visible: root.selectedActivity === "recording"
+                anchors.verticalCenter: parent.verticalCenter
+                width: 42
+                height: 42
+                radius: 21
+                color: "#492732"
+                Text { anchors.centerIn: parent; text: "stop"; font.family: "Material Symbols Rounded"; font.pixelSize: 21; color: "#f38ba8" }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["pkill", "-x", "wf-recorder"]) }
+            }
+
+            Column {
+                visible: root.selectedActivity === "" || (root.selectedActivity === "media" && root.player === null)
+                anchors.verticalCenter: parent.verticalCenter
+                Text { text: Qt.formatDateTime(clock.date, "dddd"); color: "#c7c7d4"; font.pixelSize: 12 }
+                Text { text: Qt.formatDateTime(clock.date, "dd MMMM yyyy"); color: "#85859a"; font.pixelSize: 10 }
+            }
+        }
+
+        Row {
+            spacing: 6
+            Repeater {
+                model: root.activities
+                delegate: IslandActivity {
+                    required property var modelData
+                    icon: modelData.icon
+                    title: modelData.title
+                    onActivated: root.selectedActivity = modelData.id
+                }
+            }
+            Text {
+                visible: root.activities.length === 0
+                text: "Pasa el cursor para ver actividades · clic para fijar"
+                color: "#85859a"
+                font.pixelSize: 9
+            }
+        }
+    }
+
+    onActivitiesChanged: {
+        if (!root.activities.some(activity => activity.id === root.selectedActivity))
+            root.selectedActivity = root.activities[0]?.id ?? ""
+    }
+    onPlayerChanged: {
+        if (!root.player)
+            root.selectedPlayerId = ""
+        else if (!root.selectedPlayerId || !root.players.some(p => p.identity === root.selectedPlayerId))
+            root.selectedPlayerId = root.player.identity
+    }
+
+    Process {
+        id: startRecording
+        command: ["bash", "-lc", "region=\"$(slurp)\" || exit 1; mkdir -p \"$HOME/Videos\"; wf-recorder --pixel-format yuv420p -g \"$region\" -f \"$HOME/Videos/grabacion_$(date +%Y-%m-%d_%H.%M.%S).mp4\""]
     }
 }
