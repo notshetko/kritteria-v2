@@ -11,7 +11,7 @@ Scope {
         delegate: BarPanel {
             required property var modelData
             monitor: modelData
-            settings: barConfig
+            settings: root.barConfig
         }
     }
 }

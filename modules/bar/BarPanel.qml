@@ -1,13 +1,12 @@
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Wayland
 import QtQuick
 import qs.modules.bar
 import qs.modules.botones
 import qs.modules.teclado
 import qs.modules.workspaces
 
-PanelWindow {
+FloatingWindow {
     id: root
 
     required property var monitor
@@ -21,34 +20,41 @@ PanelWindow {
 
     screen: monitor
     visible: !fullscreenOnMonitor
+    title: "Kritteria v2 — debug bar"
     color: "transparent"
-    implicitWidth: vertical ? settings.thickness : 0
-    // Let the island's expanded card extend below the bar without reserving that area.
-    implicitHeight: vertical ? 0 : settings.thickness + (island.expanded ? 140 : island.glanceVisible ? 36 : 0)
-    exclusiveZone: settings.reserveSpace ? settings.thickness : 0
-    exclusionMode: settings.reserveSpace ? ExclusionMode.Normal : ExclusionMode.Ignore
-    WlrLayershell.namespace: "kritteria:bar"
-    WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
+    x: monitor ? monitor.geometry.x : 0
+    y: monitor ? monitor.geometry.y : 0
+    width: monitor ? monitor.geometry.width : 1280
+    height: monitor ? monitor.geometry.height : 720
 
-    anchors {
-        top: settings.edge === "top" || vertical
-        bottom: settings.edge === "bottom" || vertical
-        left: settings.edge === "left" || !vertical
-        right: settings.edge === "right" || !vertical
-    }
-
+    // The top-level window covers the monitor during debugging, but the bar
+    // content remains a compact strip at the configured edge.
     Item {
-        id: layoutViewport
-        anchors.top: parent.top
-        width: root.vertical ? parent.height : parent.width
-        height: root.vertical ? parent.width : settings.thickness
-        anchors.horizontalCenter: root.vertical ? undefined : parent.horizontalCenter
-        anchors.verticalCenter: root.vertical ? parent.verticalCenter : undefined
-        rotation: root.vertical ? 90 : 0
+        id: viewport
+        anchors.fill: parent
+
+        readonly property real barThickness: root.settings.thickness
+        readonly property real contentWidth: root.vertical ? parent.height : parent.width
+        readonly property real contentHeight: root.settings.thickness
 
         Item {
-            anchors.fill: parent
+            id: barLayout
+            width: viewport.contentWidth
+            height: viewport.contentHeight
+            rotation: root.vertical ? 90 : 0
+            x: {
+                if (!root.vertical) return 0
+                const rotatedWidth = height
+                return root.settings.edge === "left"
+                    ? (rotatedWidth - width) / 2
+                    : viewport.width - (rotatedWidth + width) / 2
+            }
+            y: {
+                if (root.vertical) return (viewport.height - height) / 2
+                return root.settings.edge === "bottom" ? viewport.height - height : 0
+            }
+            transformOrigin: Item.Center
 
             Rectangle {
                 anchors.fill: parent
