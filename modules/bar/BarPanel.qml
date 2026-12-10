@@ -24,7 +24,6 @@ FloatingWindow {
     visibility: Window.FullScreen
     title: "Kritteria v2 — debug bar"
     color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
 
     // The full-screen window is only a debug canvas; the actual bar stays a
     // compact strip at the configured edge.
