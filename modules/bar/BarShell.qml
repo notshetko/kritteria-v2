@@ -4,14 +4,14 @@ import QtQuick
 Scope {
     id: root
 
-    BarConfig { id: settings }
+    BarConfig { id: barConfig }
 
     Variants {
         model: Quickshell.screens
         delegate: BarPanel {
             required property var modelData
             monitor: modelData
-            settings: root.settings
+            settings: barConfig
         }
     }
 }
