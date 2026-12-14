@@ -1,15 +1,20 @@
-import Quickshell.Hyprland
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import Quickshell.Hyprland
+import qs.config
 
-Row {
+Grid {
     id: root
-    spacing: 4
 
-    // Los nombres de tus workspaces especiales (los mismos que usas en Hyprland)
-    property var nombres: ["chat", "musica"]
-
-    // Cuál está abierto ahora mismo ("" si ninguno)
+    property bool vertical: false
+    property var nombres: Config.options.bar.specialWorkspaces
     property string activo: ""
+
+    columns: vertical ? 1 : Math.max(1, nombres.length)
+    spacing: 4
+    verticalItemAlignment: Grid.AlignVCenter
+    horizontalItemAlignment: Grid.AlignHCenter
 
     function alternar(nombre) {
         const comando = Hyprland.usingLua
@@ -18,10 +23,16 @@ Row {
         Hyprland.dispatch(comando)
     }
 
-    // Hyprland avisa con un evento cada vez que se abre o cierra uno especial
+    function iconoPara(nombre) {
+        switch (nombre) {
+            case "chat": return "forum"
+            case "musica": return "music_note"
+            default: return "widgets"
+        }
+    }
+
     Connections {
         target: Hyprland
-
         function onRawEvent(event) {
             if (event.name === "activespecial") {
                 const nombre = event.data.split(",")[0]
@@ -37,30 +48,30 @@ Row {
             id: boton
             required property string modelData
 
-            property bool abierto: root.activo === modelData
-            property bool existe: Hyprland.workspaces.values.some(w => w.name === "special:" + modelData)
+            readonly property bool abierto: root.activo === modelData
+            readonly property bool existe: Hyprland.workspaces.values.some(w => w.name === "special:" + modelData)
 
-            anchors.verticalCenter: parent.verticalCenter
             width: 24
             height: 24
             radius: 12
-            color: abierto ? "#cba6f7" : "transparent"
+            color: abierto ? Theme.accent : (area.containsMouse ? Theme.hoverBackground : "transparent")
 
-            Behavior on color {
-                ColorAnimation { duration: 150 }
-            }
+            Behavior on color { ColorAnimation { duration: 150 } }
 
             Text {
                 anchors.centerIn: parent
-                text: modelData === "chat" ? "forum" : modelData === "musica" ? "music_note" : "widgets"
-                font.family: "Material Symbols Rounded"
+                text: root.iconoPara(boton.modelData)
+                font.family: Config.options.appearance.iconFontFamily
                 font.pixelSize: 16
-                color: boton.abierto ? "#1e1e2e" : "white"
-                opacity: boton.abierto || boton.existe ? 1 : 0.5
+                color: boton.abierto ? Theme.accentText : Theme.textPrimary
+                opacity: boton.abierto || boton.existe ? 1 : 0.55
             }
 
             MouseArea {
+                id: area
                 anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
                 onClicked: root.alternar(boton.modelData)
             }
         }

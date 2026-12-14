@@ -1,42 +1,23 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
-import Quickshell.Io
 import QtQuick
+import qs.services
 
-Row {
+Grid {
     id: root
+
+    property bool vertical: false
+
+    columns: vertical ? 1 : 3
     spacing: 4
-
-    // ¿Hay una grabación en curso?
-    property bool grabando: false
-
-    // Receta para grabar: si ya graba, para; si no, elige zona y empieza
-    readonly property string scriptGrabar: `
-        if pgrep -x wf-recorder > /dev/null; then
-            pkill -x wf-recorder
-        else
-            region="$(slurp)" || exit 1
-            mkdir -p "$HOME/Videos"
-            wf-recorder --pixel-format yuv420p -g "$region" -f "$HOME/Videos/grabacion_$(date +%Y-%m-%d_%H.%M.%S).mp4"
-        fi
-    `
-
-    // Cada segundo pregunta si wf-recorder está corriendo
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-        onTriggered: revisar.running = true
-    }
-
-    Process {
-        id: revisar
-        command: ["pgrep", "-x", "wf-recorder"]
-        onExited: (codigo, estado) => root.grabando = (codigo === 0)
-    }
+    verticalItemAlignment: Grid.AlignVCenter
+    horizontalItemAlignment: Grid.AlignHCenter
 
     BotonIcono {
         icono: "screenshot_region"
-        onClic: Quickshell.execDetached(["qs", "-c", "end4-pC", "ipc", "call", "region", "screenshot"])    }
+        onClic: RecorderService.takeRegionScreenshot()
+    }
 
     BotonIcono {
         icono: "colorize"
@@ -44,8 +25,9 @@ Row {
     }
 
     BotonIcono {
-        icono: root.grabando ? "stop_circle" : "screen_record"
-        resaltado: root.grabando
-        onClic: Quickshell.execDetached(["bash", "-c", root.scriptGrabar])
+        icono: RecorderService.recording ? "stop_circle" : "screen_record"
+        resaltado: RecorderService.recording
+        peligro: RecorderService.recording
+        onClic: RecorderService.toggleRecording()
     }
 }

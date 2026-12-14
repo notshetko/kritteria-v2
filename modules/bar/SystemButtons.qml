@@ -1,10 +1,18 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
 import qs.modules.botones
 
-Row {
+Grid {
     id: root
+
+    property bool vertical: false
+
+    columns: vertical ? 1 : 4
     spacing: 2
+    verticalItemAlignment: Grid.AlignVCenter
+    horizontalItemAlignment: Grid.AlignHCenter
 
     BotonIcono {
         icono: "volume_up"
@@ -20,7 +28,6 @@ Row {
     }
     BotonIcono {
         icono: "power_settings_new"
-        resaltado: false
         onClic: Quickshell.execDetached(["wlogout"])
     }
 }

@@ -1,36 +1,41 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
+import qs.config
 
 Rectangle {
     id: root
 
-    // Ajustes que se eligen al usar el botón
     property string icono: ""
     property bool resaltado: false
+    property bool peligro: false
 
-    // El "timbre": suena cuando alguien hace clic
     signal clic()
 
     width: 28
     height: 28
     radius: 14
-    color: resaltado ? "#cba6f7" : area.containsMouse ? "#313244" : "transparent"
+    color: resaltado
+        ? (peligro ? Theme.danger : Theme.accent)
+        : (area.containsMouse ? Theme.hoverBackground : "transparent")
 
-    Behavior on color {
-        ColorAnimation { duration: 150 }
-    }
+    Behavior on color { ColorAnimation { duration: 150 } }
 
     Text {
         anchors.centerIn: parent
         text: root.icono
-        font.family: "Material Symbols Rounded"
+        font.family: Config.options.appearance.iconFontFamily
         font.pixelSize: 18
-        color: root.resaltado ? "#1e1e2e" : "white"
+        color: root.resaltado
+            ? (root.peligro ? Theme.errorText : Theme.accentText)
+            : Theme.textPrimary
     }
 
     MouseArea {
         id: area
         anchors.fill: parent
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
         onClicked: root.clic()
     }
 }

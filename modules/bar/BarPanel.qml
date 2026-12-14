@@ -1,138 +1,198 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import QtQuick
+import Quickshell.Wayland
+import qs.config
 import qs.modules.bar
-import qs.modules.botones
-import qs.modules.teclado
-import qs.modules.workspaces
 
-FloatingWindow {
+PanelWindow {
     id: root
 
     required property var monitor
-    required property var settings
-    readonly property bool vertical: settings.edge === "left" || settings.edge === "right"
+
+    readonly property string edge: Config.options.bar.edge
+    readonly property bool vertical: edge === "left" || edge === "right"
+    readonly property int thickness: Config.options.bar.thickness
+    readonly property bool floating: Config.options.bar.floating
     readonly property bool fullscreenOnMonitor: {
-        if (!settings.hideOnFullscreen || !monitor)
+        if (!Config.options.bar.hideOnFullscreen || !monitor)
             return false
-        return Hyprland.workspaces.values.some(ws => ws.monitor?.name === monitor.name && ws.hasFullscreen)
+        return Hyprland.workspaces.values.some(ws => ws.monitor?.name === monitor.name && ws.active && ws.hasFullscreen)
     }
 
     screen: monitor
-    visible: !fullscreenOnMonitor
-    title: "Kritteria v2 — debug bar"
+    visible: Config.ready && !fullscreenOnMonitor
     color: "transparent"
-    width: monitor ? monitor.width : 1280
-    height: monitor ? monitor.height : 720
 
-    // The full-screen window is only a debug canvas; the actual bar stays a
-    // compact strip at the configured edge.
+    WlrLayershell.namespace: "quickshell:bar"
+    WlrLayershell.layer: WlrLayer.Top
+    exclusionMode: ExclusionMode.Ignore
+    exclusiveZone: (!fullscreenOnMonitor && Config.options.bar.reserveSpace)
+        ? (thickness + (floating ? 8 : 0))
+        : 0
+
+    anchors {
+        top: edge === "top" || vertical
+        bottom: edge === "bottom" || vertical
+        left: edge === "left" || !vertical
+        right: edge === "right" || !vertical
+    }
+
+    // Espacio extra transparente para que DynamicIsland pueda expandirse sin redimensionar la superficie Wayland.
+    // La máscara limita los clics exactamente a la barra y al tamaño actual de la isla.
+    implicitHeight: vertical ? (monitor ? monitor.height : 1080) : 440
+    implicitWidth: vertical ? 440 : (monitor ? monitor.width : 1920)
+
+    mask: Region {
+        item: root.floating ? leftPill : barStrip
+        Region { item: centerSlot }
+        Region { item: root.floating ? rightPill : null }
+    }
+
     Item {
-        id: viewport
-        anchors.fill: parent
+        id: barStrip
 
-        readonly property real contentWidth: root.vertical ? parent.height : parent.width
-        readonly property real contentHeight: root.settings.thickness
+        anchors {
+            top: root.edge === "bottom" ? undefined : parent.top
+            bottom: root.edge === "top" ? undefined : parent.bottom
+            left: root.edge === "right" ? undefined : parent.left
+            right: root.edge === "left" ? undefined : parent.right
+        }
+        width: root.vertical ? root.thickness : parent.width
+        height: root.vertical ? parent.height : root.thickness
 
-        Item {
-            id: barLayout
-            width: viewport.contentWidth
-            height: viewport.contentHeight
-            rotation: root.vertical ? 90 : 0
-            x: {
-                if (!root.vertical) return 0
-                return root.settings.edge === "left"
-                    ? (viewport.width - width) / 2
-                    : (viewport.width + width) / 2
-            }
-            y: root.vertical ? (viewport.height - height) / 2
-                : root.settings.edge === "bottom" ? viewport.height - height : 0
-            transformOrigin: Item.Center
+        Rectangle {
+            anchors.fill: parent
+            visible: !root.floating
+            color: Theme.barBackground
+            Behavior on color { ColorAnimation { duration: 220 } }
 
             Rectangle {
-                anchors.fill: parent
-                color: "#101018"
-                opacity: 0.94
+                anchors {
+                    top: root.edge === "bottom" ? parent.top : undefined
+                    bottom: root.edge === "top" ? parent.bottom : undefined
+                    left: root.edge === "right" ? parent.left : (root.vertical ? undefined : parent.left)
+                    right: root.edge === "left" ? parent.right : (root.vertical ? undefined : parent.right)
+                }
+                width: root.vertical ? 1 : parent.width
+                height: root.vertical ? parent.height : 1
+                color: Theme.barBorder
+                Behavior on color { ColorAnimation { duration: 220 } }
             }
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 1
-                color: "#30303d"
-                opacity: 0.75
+        }
+
+        // Izquierda / Arriba
+        Rectangle {
+            id: leftPill
+            anchors {
+                left: root.vertical ? undefined : parent.left
+                leftMargin: root.vertical ? 0 : 12
+                top: root.vertical ? parent.top : undefined
+                topMargin: root.vertical ? 12 : 0
+                verticalCenter: root.vertical ? undefined : parent.verticalCenter
+                horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
             }
+            visible: Config.options.bar.leftModules.length > 0
+            width: root.vertical ? 40 : leftFlow.implicitWidth + 24
+            height: root.vertical ? leftFlow.implicitHeight + 24 : 40
+            radius: Config.options.appearance.cornerRadius
+            color: Theme.pillBackground
+            border.width: 1
+            border.color: Theme.pillBorder
+            Behavior on color { ColorAnimation { duration: 220 } }
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                width: leftRow.implicitWidth + 28
-                height: 40
-                radius: 20
-                color: "#1c1c28"
-                border.width: 1
-                border.color: "#292936"
+            Grid {
+                id: leftFlow
+                anchors.centerIn: parent
+                columns: root.vertical ? 1 : Math.max(1, Config.options.bar.leftModules.length)
+                spacing: 10
+                verticalItemAlignment: Grid.AlignVCenter
+                horizontalItemAlignment: Grid.AlignHCenter
 
-                Row {
-                    id: leftRow
-                    anchors.left: parent.left
-                    anchors.leftMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 12
-
-                    Workspaces { anchors.verticalCenter: parent.verticalCenter }
-                    SpecialWorkspaces { anchors.verticalCenter: parent.verticalCenter }
-
-                    Column {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 210
-                        spacing: 1
-                        Text {
-                            width: parent.width
-                            text: ToplevelManager.activeToplevel?.appId ?? ""
-                            color: "#a6adc8"
-                            font.pixelSize: 10
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            width: parent.width
-                            text: ToplevelManager.activeToplevel?.title ?? "Escritorio"
-                            color: "#f2f2f7"
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                        }
+                Repeater {
+                    model: Config.options.bar.leftModules
+                    delegate: BarModuleSlot {
+                        required property string modelData
+                        moduleId: modelData
+                        vertical: root.vertical
                     }
                 }
             }
+        }
 
-            DynamicIsland {
-                id: island
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.topMargin: 4
+        // Derecha / Abajo
+        Rectangle {
+            id: rightPill
+            anchors {
+                right: root.vertical ? undefined : parent.right
+                rightMargin: root.vertical ? 0 : 12
+                bottom: root.vertical ? parent.bottom : undefined
+                bottomMargin: root.vertical ? 12 : 0
+                verticalCenter: root.vertical ? undefined : parent.verticalCenter
+                horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
             }
+            visible: Config.options.bar.rightModules.length > 0
+            width: root.vertical ? 40 : rightFlow.implicitWidth + 20
+            height: root.vertical ? rightFlow.implicitHeight + 20 : 40
+            radius: Config.options.appearance.cornerRadius
+            color: Theme.pillBackground
+            border.width: 1
+            border.color: Theme.pillBorder
+            Behavior on color { ColorAnimation { duration: 220 } }
 
-            Rectangle {
-                anchors.right: parent.right
-                anchors.rightMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                width: rightRow.implicitWidth + 20
-                height: 40
-                radius: 20
-                color: "#1c1c28"
-                border.width: 1
-                border.color: "#292936"
+            Grid {
+                id: rightFlow
+                anchors.centerIn: parent
+                columns: root.vertical ? 1 : Math.max(1, Config.options.bar.rightModules.length)
+                spacing: 6
+                verticalItemAlignment: Grid.AlignVCenter
+                horizontalItemAlignment: Grid.AlignHCenter
 
-                Row {
-                    id: rightRow
-                    anchors.centerIn: parent
-                    spacing: 5
-                    Teclado { anchors.verticalCenter: parent.verticalCenter }
-                    Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#454554" }
-                    BotonesUtilidad { anchors.verticalCenter: parent.verticalCenter }
-                    Rectangle { width: 1; height: 20; anchors.verticalCenter: parent.verticalCenter; color: "#454554" }
-                    SystemButtons { anchors.verticalCenter: parent.verticalCenter }
+                Repeater {
+                    model: Config.options.bar.rightModules
+                    delegate: BarModuleSlot {
+                        required property string modelData
+                        moduleId: modelData
+                        vertical: root.vertical
+                    }
+                }
+            }
+        }
+    }
+
+    // Centro (Dynamic Island u otros módulos centrales con libertad de expansión)
+    Item {
+        id: centerSlot
+        anchors {
+            horizontalCenter: root.vertical ? undefined : parent.horizontalCenter
+            verticalCenter: root.vertical ? parent.verticalCenter : undefined
+            top: root.edge === "top" ? parent.top : undefined
+            topMargin: root.edge === "top" ? 4 : 0
+            bottom: root.edge === "bottom" ? parent.bottom : undefined
+            bottomMargin: root.edge === "bottom" ? 4 : 0
+            left: root.edge === "left" ? parent.left : undefined
+            leftMargin: root.edge === "left" ? 4 : 0
+            right: root.edge === "right" ? parent.right : undefined
+            rightMargin: root.edge === "right" ? 4 : 0
+        }
+        width: centerFlow.implicitWidth
+        height: centerFlow.implicitHeight
+
+        Grid {
+            id: centerFlow
+            columns: root.vertical ? 1 : Math.max(1, Config.options.bar.centerModules.length)
+            spacing: 8
+            verticalItemAlignment: Grid.AlignVCenter
+            horizontalItemAlignment: Grid.AlignHCenter
+
+            Repeater {
+                model: Config.options.bar.centerModules
+                delegate: BarModuleSlot {
+                    required property string modelData
+                    moduleId: modelData
+                    vertical: root.vertical
                 }
             }
         }
