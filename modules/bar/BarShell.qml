@@ -5,6 +5,7 @@ import QtQuick
 import qs.modules.bar
 import qs.modules.desktop
 import qs.modules.lock
+import qs.modules.overview
 
 Scope {
     id: root
@@ -26,4 +27,5 @@ Scope {
     }
 
     LockScreen {}
+    Overview {}
 }
