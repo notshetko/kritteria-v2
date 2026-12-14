@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.services
+import qs.modules.lyrics
 
 Item {
     id: frame
@@ -36,6 +37,7 @@ Item {
         sourceComponent: {
             switch (frame.widgetData.type) {
                 case "cavaVisualizer": return cavaComp
+                case "lyrics": return lyricsComp
                 default: return null
             }
         }
@@ -96,5 +98,10 @@ Item {
     Component {
         id: cavaComp
         CavaVisualizerWidget {}
+    }
+
+    Component {
+        id: lyricsComp
+        LyricsWidget {}
     }
 }

@@ -8,6 +8,7 @@ import qs.modules.bar
 import qs.modules.desktop
 import qs.modules.lock
 import qs.modules.overview
+import qs.modules.lyrics
 
 ShellRoot {
     id: root
@@ -16,6 +17,7 @@ ShellRoot {
     //   "1" / "widgets" => ventana de prueba de widgets.
     //   "lock"          => preview del lockscreen (ventana flotante, sin bloquear).
     //   "overview"      => preview del overview/launcher abierto al iniciar.
+    //   "lyrics"        => preview del widget de letras (demo sincronizada).
     readonly property string testMode: Quickshell.env("KRITTERIA_TEST") ?? ""
 
     // Fuerza la carga del singleton de tema (colores de skwd-wall-v2 en vivo).
@@ -47,6 +49,11 @@ ShellRoot {
     Loader {
         active: root.testMode === "overview"
         sourceComponent: Overview {}
+    }
+
+    Loader {
+        active: root.testMode === "lyrics"
+        sourceComponent: LyricsPreviewWindow {}
     }
 
     // Atajos globales (Hyprland global shortcuts). También se puede enlazar el IPC:
@@ -96,6 +103,26 @@ ShellRoot {
 
         function overviewOpen(): bool {
             return OverviewState.open
+        }
+
+        function addWidget(type: string): void {
+            DesktopWidgets.add(type)
+        }
+
+        function reloadLyrics(): void {
+            LyricsService.reload()
+        }
+
+        function lyricsStatus(): string {
+            return LyricsService.status
+        }
+
+        function lyricsDemo(): void {
+            LyricsService.startDemo()
+        }
+
+        function lyricsStopDemo(): void {
+            LyricsService.stopDemo()
         }
     }
 }
