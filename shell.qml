@@ -9,6 +9,7 @@ import qs.modules.desktop
 import qs.modules.lock
 import qs.modules.overview
 import qs.modules.lyrics
+import qs.modules.screenshot
 
 ShellRoot {
     id: root
@@ -19,6 +20,7 @@ ShellRoot {
     //   "overview"      => preview del overview/launcher abierto al iniciar.
     //   "lyrics"        => preview del widget de letras (demo sincronizada).
     //   "wallpaper"     => preview de los controles de wallpaper (skwd-wall-v2).
+    //   "region"        => selector de región abierto al iniciar.
     readonly property string testMode: Quickshell.env("KRITTERIA_TEST") ?? ""
 
     // Fuerza la carga del singleton de tema (colores de skwd-wall-v2 en vivo).
@@ -30,6 +32,8 @@ ShellRoot {
     Component.onCompleted: {
         if (root.testMode === "overview")
             OverviewState.show()
+        else if (root.testMode === "region")
+            ScreenshotService.start()
     }
 
     Loader {
@@ -62,6 +66,11 @@ ShellRoot {
         sourceComponent: WallpaperPreviewWindow {}
     }
 
+    Loader {
+        active: root.testMode === "region"
+        sourceComponent: RegionSelectorOverlay {}
+    }
+
     // Atajos globales (Hyprland global shortcuts). También se puede enlazar el IPC:
     //   hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("quickshell ipc -c kritteria-v2 call kritteria toggleOverview"))
     GlobalShortcut {
@@ -74,6 +83,12 @@ ShellRoot {
         name: "kritteria-lock"
         description: "Kritteria: bloquear pantalla"
         onPressed: LockState.lock()
+    }
+
+    GlobalShortcut {
+        name: "kritteria-region"
+        description: "Kritteria: captura por región"
+        onPressed: ScreenshotService.start()
     }
 
     IpcHandler {
@@ -157,6 +172,26 @@ ShellRoot {
 
         function wallpaperCurrent(): string {
             return WallpaperService.currentName
+        }
+
+        function screenshotRegion(): void {
+            ScreenshotService.start()
+        }
+
+        function screenshotCancel(): void {
+            ScreenshotService.cancel()
+        }
+
+        function screenshotSelecting(): bool {
+            return ScreenshotService.selecting
+        }
+
+        function screenshotLastPath(): string {
+            return ScreenshotService.lastSavedPath
+        }
+
+        function screenshotCapture(x: int, y: int, w: int, h: int): void {
+            ScreenshotService.capture(x, y, w, h)
         }
     }
 }

@@ -6,6 +6,7 @@ import qs.modules.bar
 import qs.modules.desktop
 import qs.modules.lock
 import qs.modules.overview
+import qs.modules.screenshot
 
 Scope {
     id: root
@@ -28,4 +29,5 @@ Scope {
 
     LockScreen {}
     Overview {}
+    RegionSelectorOverlay {}
 }
