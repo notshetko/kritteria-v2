@@ -18,6 +18,7 @@ ShellRoot {
     //   "lock"          => preview del lockscreen (ventana flotante, sin bloquear).
     //   "overview"      => preview del overview/launcher abierto al iniciar.
     //   "lyrics"        => preview del widget de letras (demo sincronizada).
+    //   "wallpaper"     => preview de los controles de wallpaper (skwd-wall-v2).
     readonly property string testMode: Quickshell.env("KRITTERIA_TEST") ?? ""
 
     // Fuerza la carga del singleton de tema (colores de skwd-wall-v2 en vivo).
@@ -54,6 +55,11 @@ ShellRoot {
     Loader {
         active: root.testMode === "lyrics"
         sourceComponent: LyricsPreviewWindow {}
+    }
+
+    Loader {
+        active: root.testMode === "wallpaper"
+        sourceComponent: WallpaperPreviewWindow {}
     }
 
     // Atajos globales (Hyprland global shortcuts). También se puede enlazar el IPC:
@@ -123,6 +129,34 @@ ShellRoot {
 
         function lyricsStopDemo(): void {
             LyricsService.stopDemo()
+        }
+
+        function wallpaperRefresh(): void {
+            WallpaperService.refresh()
+        }
+
+        function wallpaperRandom(): void {
+            WallpaperService.random()
+        }
+
+        function wallpaperNext(): void {
+            WallpaperService.next()
+        }
+
+        function wallpaperPrev(): void {
+            WallpaperService.prev()
+        }
+
+        function wallpaperPicker(): void {
+            WallpaperService.picker()
+        }
+
+        function wallpaperMixer(): void {
+            WallpaperService.mixer()
+        }
+
+        function wallpaperCurrent(): string {
+            return WallpaperService.currentName
         }
     }
 }

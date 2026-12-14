@@ -64,4 +64,8 @@ Column {
         to: 1
         onMoved: value => AudioService.setVolume(value)
     }
+
+    WallpaperSection {
+        width: parent.width
+    }
 }
