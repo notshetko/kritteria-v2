@@ -21,6 +21,7 @@ ShellRoot {
     //   "lyrics"        => preview del widget de letras (demo sincronizada).
     //   "wallpaper"     => preview de los controles de wallpaper (skwd-wall-v2).
     //   "region"        => selector de región abierto al iniciar.
+    //   "island"        => preview del island abierto en la página de música.
     readonly property string testMode: Quickshell.env("KRITTERIA_TEST") ?? ""
 
     // Fuerza la carga del singleton de tema (colores de skwd-wall-v2 en vivo).
@@ -71,6 +72,11 @@ ShellRoot {
         sourceComponent: RegionSelectorOverlay {}
     }
 
+    Loader {
+        active: root.testMode === "island"
+        sourceComponent: IslandPreviewWindow {}
+    }
+
     // Atajos globales (Hyprland global shortcuts). También se puede enlazar el IPC:
     //   hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("quickshell ipc -c kritteria-v2 call kritteria toggleOverview"))
     GlobalShortcut {
@@ -89,6 +95,12 @@ ShellRoot {
         name: "kritteria-region"
         description: "Kritteria: captura por región"
         onPressed: ScreenshotService.start()
+    }
+
+    GlobalShortcut {
+        name: "kritteria-widgets"
+        description: "Kritteria: editar widgets de escritorio"
+        onPressed: DesktopWidgets.toggleLock()
     }
 
     IpcHandler {
@@ -144,6 +156,14 @@ ShellRoot {
 
         function lyricsStopDemo(): void {
             LyricsService.stopDemo()
+        }
+
+        function lyricsLine(): string {
+            return LyricsService.lineAt(LyricsService.activeIndex)
+        }
+
+        function lyricsSynced(): bool {
+            return LyricsService.synced
         }
 
         function wallpaperRefresh(): void {

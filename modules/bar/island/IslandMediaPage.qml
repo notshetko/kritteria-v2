@@ -51,6 +51,35 @@ Item {
                 elide: Text.ElideRight
             }
 
+            Column {
+                width: parent.width
+                spacing: 1
+                visible: LyricsService.synced && LyricsService.activeIndex >= 0
+
+                Text {
+                    width: parent.width
+                    text: LyricsService.lineAt(LyricsService.activeIndex)
+                    color: Theme.accent
+                    font.family: Config.options.appearance.fontFamily
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+                Text {
+                    width: parent.width
+                    readonly property string nextLine: LyricsService.lineAt(LyricsService.activeIndex + 1)
+                    visible: nextLine !== ""
+                    text: nextLine
+                    color: Theme.textSecondary
+                    opacity: 0.6
+                    font.family: Config.options.appearance.fontFamily
+                    font.pixelSize: 9
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+            }
+
             Row {
                 spacing: 2
                 visible: Config.options.island.showVisualizer && (root.player?.isPlaying ?? false)

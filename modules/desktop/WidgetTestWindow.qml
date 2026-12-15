@@ -111,6 +111,11 @@ FloatingWindow {
                 onActivated: DesktopWidgets.add("cavaVisualizer")
             }
             ToolButton {
+                glyph: "lyrics"
+                label: "Letras"
+                onActivated: DesktopWidgets.add("lyrics")
+            }
+            ToolButton {
                 glyph: "shuffle"
                 label: "Modo"
                 onActivated: DesktopWidgets.cycleFirstVisualizer()
