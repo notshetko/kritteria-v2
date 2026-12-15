@@ -12,7 +12,7 @@ FloatingWindow {
     title: "Kritteria Widgets Test"
     implicitWidth: 960
     implicitHeight: 560
-    color: "#0f0f16"
+    color: Theme.background
 
     Component.onCompleted: CavaService.forceActive = true
     Component.onDestruction: CavaService.forceActive = false
@@ -20,8 +20,8 @@ FloatingWindow {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#1c1c29" }
-            GradientStop { position: 1.0; color: "#0e0e14" }
+            GradientStop { position: 0.0; color: Theme.surfaceContainerLow }
+            GradientStop { position: 1.0; color: Theme.background }
         }
     }
 
@@ -30,11 +30,13 @@ FloatingWindow {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 48
+        height: 52
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.surfaceContainer
+            color: Theme.islandExpandedBackground
+            border.width: 1
+            border.color: Theme.islandBorder
         }
 
         Row {
@@ -48,7 +50,7 @@ FloatingWindow {
                 text: "Kritteria · Widgets (prueba)"
                 color: Theme.textPrimary
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: 11
                 font.weight: Font.DemiBold
             }
             Text {
@@ -56,7 +58,7 @@ FloatingWindow {
                 text: DesktopWidgets.locked ? "· bloqueado" : "· editando"
                 color: DesktopWidgets.locked ? Theme.textMuted : Theme.accent
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: 10
             }
         }
 
@@ -72,8 +74,8 @@ FloatingWindow {
                 signal activated()
                 width: buttonRow.implicitWidth
                 height: 30
-                radius: 9
-                color: btnArea.containsMouse ? Theme.hoverBackground : Theme.surfaceContainerHigh
+                radius: 10
+                color: btnArea.containsMouse ? Theme.hoverBackground : Theme.controlBackground
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Row {
                     id: buttonRow
@@ -86,12 +88,12 @@ FloatingWindow {
                         text: parent.parent.glyph
                         font.family: Config.options.appearance.iconFontFamily
                         font.pixelSize: 16
-                        color: Theme.textPrimary
+                        color: Theme.textSecondary
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: parent.parent.label
-                        color: Theme.textPrimary
+                        color: Theme.textSecondary
                         font.family: Config.options.appearance.fontFamily
                         font.pixelSize: 10
                     }
@@ -141,14 +143,14 @@ FloatingWindow {
 
         DesktopWidgetCanvas {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
         }
     }
 
     Text {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottomMargin: 8
+        anchors.bottomMargin: 10
         text: "Arrastra para mover · clic derecho en un widget para cambiar de modo"
         color: Theme.textMuted
         font.family: Config.options.appearance.fontFamily

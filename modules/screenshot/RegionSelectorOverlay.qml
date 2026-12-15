@@ -67,7 +67,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: "#000000"
-        opacity: 0.45
+        opacity: 0.5
         visible: !overlay.dragging
     }
 
@@ -78,7 +78,7 @@ PanelWindow {
         width: parent.width
         height: overlay.selY
         color: "#000000"
-        opacity: 0.45
+        opacity: 0.5
     }
     Rectangle {
         visible: overlay.dragging
@@ -87,7 +87,7 @@ PanelWindow {
         width: parent.width
         height: parent.height - overlay.selY - overlay.selH
         color: "#000000"
-        opacity: 0.45
+        opacity: 0.5
     }
     Rectangle {
         visible: overlay.dragging
@@ -96,7 +96,7 @@ PanelWindow {
         width: overlay.selX
         height: overlay.selH
         color: "#000000"
-        opacity: 0.45
+        opacity: 0.5
     }
     Rectangle {
         visible: overlay.dragging
@@ -105,7 +105,7 @@ PanelWindow {
         width: parent.width - overlay.selX - overlay.selW
         height: overlay.selH
         color: "#000000"
-        opacity: 0.45
+        opacity: 0.5
     }
 
     Rectangle {
@@ -114,8 +114,8 @@ PanelWindow {
         y: overlay.selY
         width: overlay.selW
         height: overlay.selH
-        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
-        border.width: 2
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.06)
+        border.width: 1.5
         border.color: Theme.accent
     }
 
@@ -123,10 +123,10 @@ PanelWindow {
         visible: overlay.dragging
         x: Math.max(8, Math.min(overlay.selX, overlay.width - width - 8))
         y: overlay.selY > 36 ? overlay.selY - 32 : overlay.selY + overlay.selH + 8
-        width: sizeText.implicitWidth + 18
-        height: 24
-        radius: 8
-        color: Theme.surfaceContainerHigh
+        width: sizeText.implicitWidth + 20
+        height: 26
+        radius: 10
+        color: Theme.controlBackground
         border.width: 1
         border.color: Theme.islandBorder
 
@@ -142,12 +142,12 @@ PanelWindow {
 
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: 22
-        width: hintRow.implicitWidth + 24
-        height: 34
-        radius: 17
-        color: Theme.islandBackground
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 28
+        width: hintRow.implicitWidth + 26
+        height: 36
+        radius: 18
+        color: Theme.islandExpandedBackground
         border.width: 1
         border.color: Theme.islandBorder
 
@@ -169,7 +169,7 @@ PanelWindow {
                 text: "Arrastra para capturar · clic derecho o Esc cancela"
                 color: Theme.textPrimary
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 12
+                font.pixelSize: 11
             }
         }
     }

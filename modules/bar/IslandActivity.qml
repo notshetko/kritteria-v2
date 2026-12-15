@@ -10,16 +10,16 @@ Rectangle {
     property string title: ""
     signal activated()
 
-    implicitWidth: Math.min(128, label.implicitWidth + 32)
-    implicitHeight: 24
-    radius: 12
-    color: area.containsMouse ? Theme.hoverBackground : Theme.surfaceContainer
+    implicitWidth: Math.min(140, label.implicitWidth + 34)
+    implicitHeight: 26
+    radius: height / 2
+    color: area.containsMouse ? Theme.hoverBackground : Theme.controlBackground
 
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: 140 } }
 
     Row {
         anchors.centerIn: parent
-        spacing: 5
+        spacing: 6
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -32,7 +32,7 @@ Rectangle {
         Text {
             id: label
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, 84)
+            width: Math.min(implicitWidth, 92)
             text: root.title
             elide: Text.ElideRight
             color: Theme.textPrimary

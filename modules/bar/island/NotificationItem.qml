@@ -14,9 +14,9 @@ Rectangle {
 
     signal closeRequested()
 
-    implicitHeight: content.implicitHeight + 16
-    radius: 12
-    color: area.containsMouse ? Theme.hoverBackground : Theme.surfaceContainer
+    implicitHeight: content.implicitHeight + 20
+    radius: 14
+    color: area.containsMouse ? Theme.hoverBackground : Theme.controlBackground
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -25,23 +25,23 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 10
-        anchors.rightMargin: 26
-        spacing: 2
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        spacing: 3
 
         Row {
             width: parent.width
-            spacing: 7
+            spacing: 8
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.icon || "notifications"
                 font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 15
+                font.pixelSize: 16
                 color: root.accentColor
             }
             Text {
-                width: parent.width - 22 - (timeText.visible ? timeText.width + 6 : 0)
+                width: parent.width - 24 - (timeText.visible ? timeText.width + 8 : 0)
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.title
                 color: Theme.textPrimary
@@ -67,23 +67,36 @@ Rectangle {
             text: root.body
             color: Theme.textSecondary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 9
+            font.pixelSize: 10
             elide: Text.ElideRight
             maximumLineCount: 1
         }
     }
 
-    Text {
+    Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 7
-        text: "close"
-        font.family: Config.options.appearance.iconFontFamily
-        font.pixelSize: 13
-        color: Theme.textMuted
+        anchors.margins: 6
+        width: 24
+        height: 24
+        radius: 8
+        color: closeArea.containsMouse ? Theme.hoverBackground : "transparent"
+        opacity: area.containsMouse ? 1 : 0
+
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+
+        Text {
+            anchors.centerIn: parent
+            text: "close"
+            font.family: Config.options.appearance.iconFontFamily
+            font.pixelSize: 14
+            color: Theme.textSecondary
+        }
+
         MouseArea {
+            id: closeArea
             anchors.fill: parent
-            anchors.margins: -5
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.closeRequested()
         }

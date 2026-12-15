@@ -24,16 +24,22 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 16
-        color: Theme.islandBackground
-        border.width: frame.editing ? 1 : 0
-        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
+        radius: Theme.radiusLg
+        color: frame.editing
+            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.06)
+            : (frame.widgetData.type === "lyrics" ? Theme.cardBackground : "transparent")
+        border.width: frame.editing ? 1 : (frame.widgetData.type === "lyrics" ? 1 : 0)
+        border.color: frame.editing
+            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+            : Theme.cardBorder
+
+        Behavior on color { ColorAnimation { duration: 140 } }
     }
 
     Loader {
         id: content
         anchors.fill: parent
-        anchors.margins: 10
+        anchors.margins: 12
         sourceComponent: {
             switch (frame.widgetData.type) {
                 case "cavaVisualizer": return cavaComp
@@ -53,16 +59,16 @@ Item {
         visible: frame.editing
         anchors.top: parent.top
         anchors.left: parent.left
-        anchors.margins: 6
-        width: 20
-        height: 20
-        radius: 7
-        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.85)
+        anchors.margins: 8
+        width: 22
+        height: 22
+        radius: 8
+        color: Theme.accent
         Text {
             anchors.centerIn: parent
             text: "drag_indicator"
             font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 13
+            font.pixelSize: 12
             color: Theme.accentText
         }
     }

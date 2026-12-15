@@ -50,20 +50,46 @@ Singleton {
     property color errorContainer: "#492732"
     property color errorContainerText: "#ffdad6"
 
+    // Escala M3 Expressive: radios, espaciado y tipografía.
+    readonly property int radiusXs: 8
+    readonly property int radiusSm: 12
+    readonly property int radiusMd: 16
+    readonly property int radiusLg: 22
+    readonly property int radiusXl: 28
+    readonly property int radiusFull: 999
+
+    readonly property int space1: 4
+    readonly property int space2: 8
+    readonly property int space3: 12
+    readonly property int space4: 16
+    readonly property int space5: 20
+    readonly property int space6: 24
+
+    readonly property int fontLabel: 10
+    readonly property int fontBody: 12
+    readonly property int fontTitle: 14
+    readonly property int fontHeadline: 20
+    readonly property int fontDisplay: 76
+
     // Roles semánticos de la shell
     readonly property color barBackground: Qt.rgba(surfaceContainerLowest.r, surfaceContainerLowest.g, surfaceContainerLowest.b, Config.options.appearance.barOpacity)
-    readonly property color barBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.55)
-    readonly property color pillBackground: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, Config.options.appearance.pillOpacity)
-    readonly property color pillBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.5)
-    readonly property color islandBackground: Qt.rgba(surfaceContainerLow.r, surfaceContainerLow.g, surfaceContainerLow.b, 0.96)
-    readonly property color islandHoverBackground: surfaceContainer
-    readonly property color islandExpandedBackground: surfaceContainerHigh
-    readonly property color islandBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.65)
-    readonly property color hoverBackground: surfaceContainerHigh
-    readonly property color separator: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.6)
+    readonly property color barBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.10)
+    readonly property color pillBackground: Qt.rgba(surfaceContainerLow.r, surfaceContainerLow.g, surfaceContainerLow.b, Config.options.appearance.pillOpacity)
+    readonly property color pillBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.10)
+    readonly property color islandBackground: Qt.rgba(surfaceContainerLow.r, surfaceContainerLow.g, surfaceContainerLow.b, 0.92)
+    readonly property color islandHoverBackground: Qt.rgba(surfaceContainer.r, surfaceContainer.g, surfaceContainer.b, 0.94)
+    readonly property color islandExpandedBackground: Qt.rgba(surfaceContainerLow.r, surfaceContainerLow.g, surfaceContainerLow.b, 0.97)
+    readonly property color islandBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.16)
+    readonly property color hoverBackground: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.88)
+    readonly property color controlBackground: Qt.rgba(surfaceContainerHigh.r, surfaceContainerHigh.g, surfaceContainerHigh.b, 0.48)
+    readonly property color cardBackground: Qt.rgba(surfaceContainerLow.r, surfaceContainerLow.g, surfaceContainerLow.b, 0.84)
+    readonly property color cardBorder: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.12)
+    readonly property color accentSoft: Qt.rgba(primary.r, primary.g, primary.b, 0.14)
+    readonly property color scrim: Qt.rgba(0, 0, 0, 0.55)
+    readonly property color separator: Qt.rgba(outlineVariant.r, outlineVariant.g, outlineVariant.b, 0.16)
     readonly property color textPrimary: surfaceText
     readonly property color textSecondary: surfaceVariantText
-    readonly property color textMuted: Qt.rgba(surfaceVariantText.r, surfaceVariantText.g, surfaceVariantText.b, 0.65)
+    readonly property color textMuted: Qt.rgba(surfaceVariantText.r, surfaceVariantText.g, surfaceVariantText.b, 0.55)
     readonly property color accent: primary
     readonly property color accentText: primaryText
     readonly property color danger: error

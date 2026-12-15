@@ -7,20 +7,20 @@ import qs.services
 Rectangle {
     id: root
 
-    implicitWidth: Math.max(28, texto.implicitWidth + 14)
-    implicitHeight: 28
-    radius: 14
+    implicitWidth: Math.max(30, texto.implicitWidth + 16)
+    implicitHeight: 26
+    radius: Theme.radiusXs
     color: area.containsMouse ? Theme.hoverBackground : "transparent"
 
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: 140 } }
 
     Text {
         id: texto
         anchors.centerIn: parent
         text: KeyboardService.layoutCode || "--"
-        color: Theme.textPrimary
+        color: area.containsMouse ? Theme.textPrimary : Theme.textSecondary
         font.family: Config.options.appearance.fontFamily
-        font.pixelSize: 12
+        font.pixelSize: 10
         font.weight: Font.Medium
     }
 

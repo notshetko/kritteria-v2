@@ -17,19 +17,26 @@ Item {
         spacing: 12
         visible: root.hasPlayer
 
-        Image {
-            width: 88
-            height: 88
+        Rectangle {
+            width: 84
+            height: 84
             anchors.verticalCenter: parent.verticalCenter
-            source: root.player?.trackArtUrl ?? ""
-            sourceSize.width: 176
-            sourceSize.height: 176
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            radius: 14
+            color: Theme.controlBackground
+            clip: true
+
+            Image {
+                anchors.fill: parent
+                source: root.player?.trackArtUrl ?? ""
+                sourceSize.width: 168
+                sourceSize.height: 168
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+            }
         }
 
         Column {
-            width: parent.width - 100
+            width: parent.width - 96
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
@@ -99,14 +106,14 @@ Item {
 
             Row {
                 id: controls
-                spacing: 14
+                spacing: 16
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "skip_previous"
                     font.family: Config.options.appearance.iconFontFamily
-                    font.pixelSize: 20
+                    font.pixelSize: 19
                     color: root.player?.canGoPrevious ? Theme.textPrimary : Theme.textMuted
                     MouseArea {
                         anchors.fill: parent
@@ -138,7 +145,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "skip_next"
                     font.family: Config.options.appearance.iconFontFamily
-                    font.pixelSize: 20
+                    font.pixelSize: 19
                     color: root.player?.canGoNext ? Theme.textPrimary : Theme.textMuted
                     MouseArea {
                         anchors.fill: parent
@@ -159,7 +166,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "music_off"
             font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 30
+            font.pixelSize: 28
             color: Theme.textMuted
         }
         Text {

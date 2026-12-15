@@ -59,10 +59,10 @@ Singleton {
 
             property JsonObject bar: JsonObject {
                 property string edge: "top" // "top", "bottom", "left", "right"
-                property int thickness: 48
+                property int thickness: 44
                 property bool reserveSpace: true
                 property bool hideOnFullscreen: true
-                property bool floating: false
+                property bool floating: true
                 property int workspaceCount: 6
                 property list<string> specialWorkspaces: ["chat", "musica"]
                 property list<string> leftModules: ["workspaces", "specialWorkspaces", "activeWindow"]
@@ -72,9 +72,9 @@ Singleton {
 
             property JsonObject appearance: JsonObject {
                 property string themeFile: "" // Vacío = autodetecta colors.json de skwd-wall-v2
-                property real barOpacity: 0.94
-                property real pillOpacity: 0.92
-                property int cornerRadius: 20
+                property real barOpacity: 0.85
+                property real pillOpacity: 0.85
+                property int cornerRadius: 22
                 property string fontFamily: "Sans"
                 property string iconFontFamily: "Material Symbols Rounded"
             }

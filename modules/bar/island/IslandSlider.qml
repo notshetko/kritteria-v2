@@ -15,7 +15,7 @@ Item {
 
     signal moved(real value)
 
-    implicitHeight: 30
+    implicitHeight: 32
 
     Row {
         anchors.fill: parent
@@ -23,7 +23,7 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 22
+            width: 24
             horizontalAlignment: Text.AlignHCenter
             text: root.icon
             font.family: Config.options.appearance.iconFontFamily
@@ -40,7 +40,7 @@ Item {
         Slider {
             id: slider
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 22 - 10 - 42
+            width: parent.width - 24 - 10 - 46
             from: root.from
             to: root.to
             value: root.value
@@ -51,14 +51,14 @@ Item {
                 x: slider.leftPadding
                 y: slider.topPadding + slider.availableHeight / 2 - height / 2
                 width: slider.availableWidth
-                height: 4
-                radius: 2
-                color: Theme.surfaceContainerHighest
+                height: 8
+                radius: 4
+                color: Theme.controlBackground
 
                 Rectangle {
                     width: slider.visualPosition * parent.width
                     height: parent.height
-                    radius: 2
+                    radius: 4
                     color: Theme.accent
                 }
             }
@@ -66,21 +66,27 @@ Item {
             handle: Rectangle {
                 x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
                 y: slider.topPadding + slider.availableHeight / 2 - height / 2
-                width: 14
-                height: 14
-                radius: 7
+                width: 16
+                height: 16
+                radius: 8
                 color: Theme.accent
             }
         }
 
-        Text {
+        Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 42
-            horizontalAlignment: Text.AlignRight
-            text: root.valueText
-            color: Theme.textSecondary
-            font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 10
+            width: 46
+            height: 22
+            radius: 11
+            color: Theme.controlBackground
+
+            Text {
+                anchors.centerIn: parent
+                text: root.valueText
+                color: Theme.textSecondary
+                font.family: Config.options.appearance.fontFamily
+                font.pixelSize: 10
+            }
         }
     }
 }

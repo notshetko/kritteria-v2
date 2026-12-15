@@ -7,10 +7,10 @@ import qs.services
 Rectangle {
     id: root
 
-    width: row.implicitWidth + 20
-    height: 40
-    radius: 16
-    color: Theme.islandBackground
+    width: row.implicitWidth + 16
+    height: 44
+    radius: 22
+    color: Theme.islandExpandedBackground
     border.width: 1
     border.color: Theme.islandBorder
     z: 100
@@ -24,12 +24,12 @@ Rectangle {
 
         signal activated()
 
-        height: 30
-        width: btnRow.implicitWidth + 20
-        radius: 9
+        height: 34
+        width: btnRow.implicitWidth + 18
+        radius: 17
         color: btn.accent
-            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.9)
-            : (area.containsMouse ? Theme.hoverBackground : Theme.surfaceContainerHigh)
+            ? Theme.accent
+            : (area.containsMouse ? Theme.hoverBackground : "transparent")
 
         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -43,12 +43,14 @@ Rectangle {
                 text: btn.glyph
                 font.family: Config.options.appearance.iconFontFamily
                 font.pixelSize: 16
-                color: btn.accent ? Theme.accentText : Theme.textPrimary
+                color: btn.accent ? Theme.accentText
+                    : (area.containsMouse ? Theme.textPrimary : Theme.textSecondary)
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: btn.label
-                color: btn.accent ? Theme.accentText : Theme.textPrimary
+                color: btn.accent ? Theme.accentText
+                    : (area.containsMouse ? Theme.textPrimary : Theme.textSecondary)
                 font.family: Config.options.appearance.fontFamily
                 font.pixelSize: 10
             }
@@ -66,7 +68,7 @@ Rectangle {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        spacing: 4
 
         ToolButton {
             glyph: "graphic_eq"

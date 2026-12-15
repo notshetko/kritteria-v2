@@ -44,19 +44,24 @@ Item {
         const accent = root.rgba(Theme.accent)
 
         if (root.mode === "bars" || root.mode === "mirror") {
-            const gap = 2
-            const bw = Math.max(1.5, (w - gap * (n - 1)) / n)
+            const gap = 3
+            const bw = Math.max(2, (w - gap * (n - 1)) / n)
+            ctx.lineCap = "round"
+            ctx.strokeStyle = accent
+            ctx.lineWidth = Math.max(2, bw * 0.68)
             for (let i = 0; i < n; i++) {
                 const v = root.sample(i, n)
                 const bh = Math.max(2, v * (root.mode === "mirror" ? h / 2 : h))
-                const x = i * (bw + gap)
+                const x = i * (bw + gap) + bw / 2
+                ctx.beginPath()
                 if (root.mode === "bars") {
-                    ctx.fillStyle = accent
-                    ctx.fillRect(x, h - bh, bw, bh)
+                    ctx.moveTo(x, h - 1)
+                    ctx.lineTo(x, Math.max(1, h - bh))
                 } else {
-                    ctx.fillStyle = accent
-                    ctx.fillRect(x, h / 2 - bh, bw, bh * 2)
+                    ctx.moveTo(x, h / 2 - bh)
+                    ctx.lineTo(x, h / 2 + bh)
                 }
+                ctx.stroke()
             }
         } else if (root.mode === "ring") {
             const cx = w / 2
@@ -108,6 +113,7 @@ Item {
     }
 
     Text {
+        visible: root.editing
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         text: root.mode

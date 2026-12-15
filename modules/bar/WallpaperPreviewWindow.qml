@@ -10,13 +10,13 @@ FloatingWindow {
 
     title: "Kritteria Wallpaper Preview"
     implicitWidth: 380
-    implicitHeight: 200
-    color: "#0f0f16"
+    implicitHeight: 140
+    color: Theme.background
 
     Rectangle {
         anchors.fill: parent
-        radius: 18
-        color: Theme.islandBackground
+        radius: 24
+        color: Theme.islandExpandedBackground
         border.width: 1
         border.color: Theme.islandBorder
     }

@@ -8,7 +8,7 @@ import qs.services
 Column {
     id: root
 
-    spacing: 8
+    spacing: 10
 
     readonly property string title: WallpaperService.currentName !== ""
         ? WallpaperService.currentName
@@ -32,9 +32,9 @@ Column {
 
         signal activated()
 
-        height: 38
-        radius: 12
-        color: area.containsMouse ? Theme.hoverBackground : Theme.surfaceContainer
+        height: parent.height
+        radius: Theme.radiusXs
+        color: area.containsMouse ? Theme.hoverBackground : "transparent"
 
         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -42,8 +42,8 @@ Column {
             anchors.centerIn: parent
             text: btn.glyph
             font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 18
-            color: btn.accent ? Theme.accent : Theme.textPrimary
+            font.pixelSize: 17
+            color: btn.accent ? Theme.accent : Theme.textSecondary
         }
 
         MouseArea {
@@ -61,20 +61,28 @@ Column {
 
     Row {
         width: parent.width
-        spacing: 7
+        spacing: 10
 
-        Text {
+        Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            text: "wallpaper"
-            font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 17
-            color: Theme.accent
+            width: 28
+            height: 28
+            radius: 9
+            color: Theme.accentSoft
+
+            Text {
+                anchors.centerIn: parent
+                text: "wallpaper"
+                font.family: Config.options.appearance.iconFontFamily
+                font.pixelSize: 16
+                color: Theme.accent
+            }
         }
 
         Column {
-            width: parent.width - 25
+            width: parent.width - 38
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 0
+            spacing: 1
 
             Text {
                 width: parent.width
@@ -95,42 +103,51 @@ Column {
         }
     }
 
-    Row {
+    Rectangle {
         width: parent.width
-        spacing: 6
+        height: 38
+        radius: 14
+        color: Theme.controlBackground
 
-        readonly property real buttonWidth: (width - spacing * 4) / 5
+        Row {
+            id: buttons
+            anchors.fill: parent
+            anchors.margins: 2
+            spacing: 2
 
-        WallButton {
-            width: parent.buttonWidth
-            glyph: "grid_view"
-            tip: "Abrir selector"
-            accent: true
-            onActivated: WallpaperService.picker()
-        }
-        WallButton {
-            width: parent.buttonWidth
-            glyph: "shuffle"
-            tip: "Wallpaper aleatorio"
-            onActivated: WallpaperService.random()
-        }
-        WallButton {
-            width: parent.buttonWidth
-            glyph: "skip_previous"
-            tip: "Anterior"
-            onActivated: WallpaperService.prev()
-        }
-        WallButton {
-            width: parent.buttonWidth
-            glyph: "skip_next"
-            tip: "Siguiente"
-            onActivated: WallpaperService.next()
-        }
-        WallButton {
-            width: parent.buttonWidth
-            glyph: "tune"
-            tip: "Mixer"
-            onActivated: WallpaperService.mixer()
+            readonly property real buttonWidth: (width - spacing * 4) / 5
+
+            WallButton {
+                width: buttons.buttonWidth
+                glyph: "grid_view"
+                tip: "Abrir selector"
+                accent: true
+                onActivated: WallpaperService.picker()
+            }
+            WallButton {
+                width: buttons.buttonWidth
+                glyph: "shuffle"
+                tip: "Wallpaper aleatorio"
+                onActivated: WallpaperService.random()
+            }
+            WallButton {
+                width: buttons.buttonWidth
+                glyph: "skip_previous"
+                tip: "Anterior"
+                onActivated: WallpaperService.prev()
+            }
+            WallButton {
+                width: buttons.buttonWidth
+                glyph: "skip_next"
+                tip: "Siguiente"
+                onActivated: WallpaperService.next()
+            }
+            WallButton {
+                width: buttons.buttonWidth
+                glyph: "tune"
+                tip: "Mixer"
+                onActivated: WallpaperService.mixer()
+            }
         }
     }
 

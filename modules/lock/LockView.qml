@@ -23,28 +23,18 @@ FocusScope {
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10)
+                color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.05)
             }
             GradientStop {
-                position: 0.55
+                position: 0.45
                 color: "transparent"
             }
             GradientStop {
                 position: 1.0
                 color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g,
-                    Theme.surfaceContainerLowest.b, 0.85)
+                    Theme.surfaceContainerLowest.b, 0.35)
             }
         }
-    }
-
-    Rectangle {
-        width: 620
-        height: 620
-        radius: 310
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: -180
-        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07)
     }
 
     Column {
@@ -56,8 +46,9 @@ FocusScope {
             anchors.horizontalCenter: parent.horizontalCenter
             color: Theme.textPrimary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 84
+            font.pixelSize: 76
             font.weight: Font.Light
+            font.letterSpacing: -1.5
         }
 
         Text {
@@ -65,66 +56,77 @@ FocusScope {
             anchors.horizontalCenter: parent.horizontalCenter
             color: Theme.textSecondary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 17
+            font.pixelSize: 14
+            font.letterSpacing: 0.2
         }
 
         Item {
             width: 1
-            height: 18
+            height: 16
         }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 9
+            spacing: 10
 
-            Text {
+            Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "person"
-                font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 22
-                color: Theme.accent
+                width: 32
+                height: 32
+                radius: 16
+                color: Theme.accentSoft
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "person"
+                    font.family: Config.options.appearance.iconFontFamily
+                    font.pixelSize: 18
+                    color: Theme.accent
+                }
             }
+
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: LockState.userName
                 color: Theme.textPrimary
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 16
+                font.pixelSize: 15
                 font.weight: Font.DemiBold
             }
         }
 
         Item {
             width: 1
-            height: 6
+            height: 10
         }
 
         Rectangle {
             id: card
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 360
-            height: 56
-            radius: 18
-            color: Theme.islandBackground
-            border.width: passwordInput.activeFocus ? 2 : 1
+            width: 380
+            height: 54
+            radius: 27
+            color: Theme.controlBackground
+            border.width: 1
             border.color: LockState.failed
                 ? Theme.danger
-                : (passwordInput.activeFocus ? Theme.accent : Theme.islandBorder)
+                : (passwordInput.activeFocus ? Theme.accent : Theme.cardBorder)
+
             Behavior on border.color {
-                ColorAnimation { duration: 120 }
+                ColorAnimation { duration: 140 }
             }
 
             TextInput {
                 id: passwordInput
                 anchors.fill: parent
-                anchors.leftMargin: 18
+                anchors.leftMargin: 20
                 anchors.rightMargin: 58
                 verticalAlignment: TextInput.AlignVCenter
                 echoMode: TextInput.Password
                 passwordCharacter: "•"
                 color: Theme.textPrimary
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: 14
                 selectionColor: Theme.accent
                 selectedTextColor: Theme.accentText
                 focus: true
@@ -140,32 +142,31 @@ FocusScope {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: 20
                 visible: passwordInput.text.length === 0
                 text: "Contraseña"
                 color: Theme.textMuted
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: 14
             }
 
             Rectangle {
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                width: 40
-                height: 40
-                radius: 13
-                color: unlockArea.containsMouse ? Theme.accent : Theme.surfaceContainerHigh
-                Behavior on color {
-                    ColorAnimation { duration: 120 }
-                }
+                width: 38
+                height: 38
+                radius: 19
+                color: unlockArea.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent
+
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 Text {
                     anchors.centerIn: parent
                     text: "arrow_forward"
                     font.family: Config.options.appearance.iconFontFamily
-                    font.pixelSize: 20
-                    color: unlockArea.containsMouse ? Theme.accentText : Theme.textPrimary
+                    font.pixelSize: 19
+                    color: Theme.accentText
                 }
 
                 MouseArea {
@@ -180,7 +181,7 @@ FocusScope {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: 360
+            width: 380
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: LockState.unlocking
@@ -190,7 +191,7 @@ FocusScope {
                     : "Escribe tu contraseña y presiona Enter")
             color: LockState.failed ? Theme.danger : Theme.textMuted
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 11
         }
     }
 

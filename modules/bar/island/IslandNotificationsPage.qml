@@ -7,7 +7,7 @@ import qs.services
 Item {
     id: root
 
-    implicitHeight: 150
+    implicitHeight: 160
 
     readonly property var items: NotificationService.notifications
 
@@ -19,7 +19,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "notifications_off"
             font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 28
+            font.pixelSize: 27
             color: Theme.textMuted
         }
         Text {
@@ -35,7 +35,7 @@ Item {
         anchors.fill: parent
         visible: root.items.length > 0
         model: root.items
-        spacing: 6
+        spacing: 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 

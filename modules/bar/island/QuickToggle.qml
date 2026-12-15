@@ -15,54 +15,46 @@ Rectangle {
     signal toggled()
 
     implicitWidth: 150
-    implicitHeight: 52
-    radius: 14
-    color: {
-        if (root.active && root.accentWhenActive)
-            return Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.22)
-        if (area.containsMouse)
-            return Theme.hoverBackground
-        return Theme.surfaceContainer
-    }
-    border.width: 1
-    border.color: (root.active && root.accentWhenActive)
-        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
-        : "transparent"
+    implicitHeight: 54
+    radius: 18
+    color: (root.active && root.accentWhenActive)
+        ? Theme.primaryContainer
+        : (area.containsMouse ? Theme.hoverBackground : Theme.controlBackground)
 
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: 160 } }
 
     Row {
         anchors.fill: parent
-        anchors.margins: 9
-        spacing: 9
+        anchors.margins: 10
+        spacing: 10
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 34
-            height: 34
-            radius: 11
-            color: (root.active && root.accentWhenActive) ? Theme.accent : Theme.surfaceContainerHigh
+            width: 32
+            height: 32
+            radius: 10
+            color: (root.active && root.accentWhenActive) ? Theme.primary : Theme.surfaceContainerHigh
 
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: 160 } }
 
             Text {
                 anchors.centerIn: parent
                 text: root.icon
                 font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 19
-                color: (root.active && root.accentWhenActive) ? Theme.accentText : Theme.textPrimary
+                font.pixelSize: 18
+                color: (root.active && root.accentWhenActive) ? Theme.primaryText : Theme.textSecondary
             }
         }
 
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 52
-            spacing: 1
+            spacing: 2
 
             Text {
                 width: parent.width
                 text: root.title
-                color: Theme.textPrimary
+                color: (root.active && root.accentWhenActive) ? Theme.primaryContainerText : Theme.textPrimary
                 font.family: Config.options.appearance.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
@@ -71,7 +63,8 @@ Rectangle {
             Text {
                 width: parent.width
                 text: root.subtitle
-                color: Theme.textSecondary
+                color: (root.active && root.accentWhenActive) ? Theme.primaryContainerText : Theme.textSecondary
+                opacity: 0.75
                 font.family: Config.options.appearance.fontFamily
                 font.pixelSize: 9
                 elide: Text.ElideRight

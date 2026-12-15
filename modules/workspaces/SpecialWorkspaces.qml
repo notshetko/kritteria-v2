@@ -12,7 +12,7 @@ Grid {
     property string activo: ""
 
     columns: vertical ? 1 : Math.max(1, nombres.length)
-    spacing: 4
+    spacing: 2
     verticalItemAlignment: Grid.AlignVCenter
     horizontalItemAlignment: Grid.AlignHCenter
 
@@ -51,20 +51,22 @@ Grid {
             readonly property bool abierto: root.activo === modelData
             readonly property bool existe: Hyprland.workspaces.values.some(w => w.name === "special:" + modelData)
 
-            width: 24
-            height: 24
-            radius: 12
-            color: abierto ? Theme.accent : (area.containsMouse ? Theme.hoverBackground : "transparent")
+            width: 26
+            height: 26
+            radius: Theme.radiusXs
+            color: boton.abierto
+                ? Theme.accentSoft
+                : area.containsMouse ? Theme.hoverBackground : "transparent"
 
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color { ColorAnimation { duration: 140 } }
 
             Text {
                 anchors.centerIn: parent
                 text: root.iconoPara(boton.modelData)
                 font.family: Config.options.appearance.iconFontFamily
                 font.pixelSize: 16
-                color: boton.abierto ? Theme.accentText : Theme.textPrimary
-                opacity: boton.abierto || boton.existe ? 1 : 0.55
+                color: boton.abierto ? Theme.accent : Theme.textSecondary
+                opacity: boton.abierto || boton.existe ? 1 : 0.4
             }
 
             MouseArea {

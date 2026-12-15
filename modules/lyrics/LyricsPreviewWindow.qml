@@ -12,21 +12,21 @@ FloatingWindow {
     title: "Kritteria Lyrics Preview"
     implicitWidth: 480
     implicitHeight: 260
-    color: "#0f0f16"
+    color: Theme.background
 
     Component.onCompleted: LyricsService.startDemo()
     Component.onDestruction: LyricsService.stopDemo()
 
     Rectangle {
         anchors.fill: parent
-        radius: 18
-        color: Theme.islandBackground
+        radius: 24
+        color: Theme.islandExpandedBackground
         border.width: 1
         border.color: Theme.islandBorder
     }
 
     LyricsWidget {
         anchors.fill: parent
-        anchors.margins: 18
+        anchors.margins: 20
     }
 }

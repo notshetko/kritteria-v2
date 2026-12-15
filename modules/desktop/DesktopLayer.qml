@@ -57,8 +57,8 @@ PanelWindow {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottomMargin: layer.barEdgeBottom + 18
         text: "Arrastra para mover · clic derecho para opciones"
-        color: Theme.textSecondary
+        color: Theme.textMuted
         font.family: Config.options.appearance.fontFamily
-        font.pixelSize: 11
+        font.pixelSize: 10
     }
 }

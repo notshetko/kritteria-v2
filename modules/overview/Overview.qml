@@ -164,26 +164,7 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.55)
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0.0
-                        color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10)
-                    }
-                    GradientStop {
-                        position: 0.5
-                        color: "transparent"
-                    }
-                    GradientStop {
-                        position: 1.0
-                        color: Qt.rgba(Theme.surfaceContainerLowest.r, Theme.surfaceContainerLowest.g,
-                            Theme.surfaceContainerLowest.b, 0.65)
-                    }
-                }
+                color: Theme.scrim
             }
 
             MouseArea {
@@ -194,10 +175,10 @@ Scope {
             Rectangle {
                 id: container
                 anchors.centerIn: parent
-                width: Math.min(1080, parent.width - 120)
-                height: Math.min(660, parent.height - 140)
-                radius: 26
-                color: Theme.islandBackground
+                width: Math.min(1040, parent.width - 120)
+                height: Math.min(640, parent.height - 140)
+                radius: Theme.radiusXl
+                color: Theme.islandExpandedBackground
                 border.width: 1
                 border.color: Theme.islandBorder
                 clip: true
@@ -207,35 +188,37 @@ Scope {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.margins: 22
-                    height: 56
-                    radius: 16
-                    color: Theme.surfaceContainerLow
-                    border.width: 1
-                    border.color: searchInput.activeFocus ? Theme.accent : Theme.islandBorder
+                    anchors.margins: 20
+                    height: 52
+                    radius: 26
+                    color: Theme.controlBackground
+                    border.width: searchInput.activeFocus ? 1 : 0
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55)
+
+                    Behavior on border.width { NumberAnimation { duration: 120 } }
 
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: 16
+                        anchors.leftMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
                         text: "search"
                         font.family: Config.options.appearance.iconFontFamily
-                        font.pixelSize: 22
+                        font.pixelSize: 20
                         color: Theme.textMuted
                     }
 
                     TextInput {
                         id: searchInput
                         anchors.left: parent.left
-                        anchors.leftMargin: 50
+                        anchors.leftMargin: 52
                         anchors.right: parent.right
-                        anchors.rightMargin: 16
+                        anchors.rightMargin: 18
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
                         verticalAlignment: TextInput.AlignVCenter
                         color: Theme.textPrimary
                         font.family: Config.options.appearance.fontFamily
-                        font.pixelSize: 16
+                        font.pixelSize: 15
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.accentText
 
@@ -263,32 +246,32 @@ Scope {
                         text: "Buscar aplicaciones…"
                         color: Theme.textMuted
                         font.family: Config.options.appearance.fontFamily
-                        font.pixelSize: 16
+                        font.pixelSize: 15
                     }
                 }
 
                 Row {
                     id: body
                     anchors.top: searchBar.bottom
-                    anchors.topMargin: 16
+                    anchors.topMargin: 14
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: footer.top
-                    anchors.bottomMargin: 10
-                    anchors.leftMargin: 22
-                    anchors.rightMargin: 22
-                    spacing: 18
+                    anchors.bottomMargin: 12
+                    anchors.leftMargin: 20
+                    anchors.rightMargin: 20
+                    spacing: 16
 
                     Item {
                         id: appsPane
-                        width: (body.width - 18) * 0.62
+                        width: (body.width - 16) * 0.62
                         height: body.height
 
                         ListView {
                             id: appList
                             anchors.fill: parent
                             clip: true
-                            spacing: 3
+                            spacing: 2
                             model: panel.visible ? panel.results : []
 
                             delegate: Rectangle {
@@ -297,16 +280,18 @@ Scope {
                                 required property int index
 
                                 width: appList.width
-                                height: 54
-                                radius: 12
-                                color: appRow.index === panel.selectedIndex ? Theme.hoverBackground : "transparent"
+                                height: 50
+                                radius: Theme.radiusSm
+                                color: appRow.index === panel.selectedIndex ? Theme.accentSoft : "transparent"
+
+                                Behavior on color { ColorAnimation { duration: 100 } }
 
                                 Image {
                                     id: appIcon
-                                    width: 32
-                                    height: 32
+                                    width: 28
+                                    height: 28
                                     anchors.left: parent.left
-                                    anchors.leftMargin: 12
+                                    anchors.leftMargin: 10
                                     anchors.verticalCenter: parent.verticalCenter
                                     source: Quickshell.iconPath(appRow.modelData.icon || "", "application-x-executable")
                                     fillMode: Image.PreserveAspectFit
@@ -326,7 +311,8 @@ Scope {
                                         text: appRow.modelData.name || appRow.modelData.id || ""
                                         color: appRow.index === panel.selectedIndex ? Theme.textPrimary : Theme.textSecondary
                                         font.family: Config.options.appearance.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: 12
+                                        font.weight: appRow.index === panel.selectedIndex ? Font.DemiBold : Font.Normal
                                         elide: Text.ElideRight
                                     }
                                     Text {
@@ -357,37 +343,47 @@ Scope {
                             text: "Sin resultados"
                             color: Theme.textMuted
                             font.family: Config.options.appearance.fontFamily
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                         }
                     }
 
                     Rectangle {
                         id: wsPane
-                        width: body.width - appsPane.width - 18
+                        width: body.width - appsPane.width - 16
                         height: body.height
-                        radius: 16
-                        color: Theme.surfaceContainerLow
-                        border.width: 1
-                        border.color: Theme.islandBorder
+                        radius: Theme.radiusLg
+                        color: Theme.controlBackground
 
                         Column {
                             anchors.fill: parent
-                            anchors.margins: 14
-                            spacing: 10
+                            anchors.margins: 16
+                            spacing: 12
 
-                            Text {
+                            Row {
                                 width: parent.width
-                                text: "Espacios de trabajo"
-                                color: Theme.textSecondary
-                                font.family: Config.options.appearance.fontFamily
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
+                                spacing: 6
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "workspaces"
+                                    font.family: Config.options.appearance.iconFontFamily
+                                    font.pixelSize: 14
+                                    color: Theme.textSecondary
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Espacios de trabajo"
+                                    color: Theme.textSecondary
+                                    font.family: Config.options.appearance.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
                             }
 
                             ListView {
                                 id: wsList
                                 width: parent.width
-                                height: parent.height - 26
+                                height: parent.height - 28
                                 clip: true
                                 spacing: 8
                                 model: root.workspaceIds
@@ -400,23 +396,25 @@ Scope {
                                     readonly property int wsCount: root.workspaceCountFor(wsRow.modelData)
 
                                     width: wsList.width
-                                    height: 56
-                                    radius: 12
-                                    color: wsRow.wsActive ? Theme.primaryContainer : Theme.surfaceContainerHigh
-                                    border.width: wsRow.wsActive ? 1 : 0
-                                    border.color: Theme.accent
+                                    height: 54
+                                    radius: Theme.radiusSm
+                                    color: wsRow.wsActive
+                                        ? Theme.accentSoft
+                                        : Qt.rgba(Theme.surfaceContainerHigh.r, Theme.surfaceContainerHigh.g, Theme.surfaceContainerHigh.b, 0.35)
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         id: wsNumber
                                         anchors.left: parent.left
                                         anchors.leftMargin: 14
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 26
+                                        width: 24
                                         text: wsRow.modelData
-                                        color: wsRow.wsActive ? Theme.primaryContainerText : Theme.textPrimary
+                                        color: wsRow.wsActive ? Theme.accent : Theme.textSecondary
                                         font.family: Config.options.appearance.fontFamily
-                                        font.pixelSize: 18
-                                        font.weight: Font.Bold
+                                        font.pixelSize: 16
+                                        font.weight: Font.DemiBold
                                     }
 
                                     Column {
@@ -431,14 +429,14 @@ Scope {
                                             width: parent.width
                                             text: wsRow.wsCount
                                                 + (wsRow.wsCount === 1 ? " ventana" : " ventanas")
-                                            color: wsRow.wsActive ? Theme.primaryContainerText : Theme.textSecondary
+                                            color: wsRow.wsActive ? Theme.textPrimary : Theme.textSecondary
                                             font.family: Config.options.appearance.fontFamily
                                             font.pixelSize: 11
                                         }
                                         Text {
                                             width: parent.width
                                             text: root.workspaceTitles(wsRow.modelData) || "vacío"
-                                            color: wsRow.wsActive ? Theme.primaryContainerText : Theme.textMuted
+                                            color: Theme.textMuted
                                             font.family: Config.options.appearance.fontFamily
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
@@ -457,15 +455,48 @@ Scope {
                     }
                 }
 
-                Text {
+                Row {
                     id: footer
                     anchors.left: parent.left
                     anchors.bottom: parent.bottom
-                    anchors.margins: 22
-                    text: "↑↓ navegar   ·   Enter abrir   ·   Esc cerrar"
-                    color: Theme.textMuted
-                    font.family: Config.options.appearance.fontFamily
-                    font.pixelSize: 11
+                    anchors.margins: 20
+                    spacing: 14
+
+                    component KeyCap: Rectangle {
+                        required property string label
+                        implicitWidth: keyCapText.implicitWidth + 12
+                        height: 20
+                        radius: 6
+                        color: Theme.controlBackground
+
+                        Text {
+                            id: keyCapText
+                            anchors.centerIn: parent
+                            text: parent.label
+                            color: Theme.textSecondary
+                            font.family: Config.options.appearance.fontFamily
+                            font.pixelSize: 10
+                        }
+                    }
+
+                    component Hint: Row {
+                        required property string keys
+                        required property string action
+                        spacing: 6
+
+                        KeyCap { label: parent.keys }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: parent.action
+                            color: Theme.textMuted
+                            font.family: Config.options.appearance.fontFamily
+                            font.pixelSize: 10
+                        }
+                    }
+
+                    Hint { keys: "↑↓"; action: "navegar" }
+                    Hint { keys: "Enter"; action: "abrir" }
+                    Hint { keys: "Esc"; action: "cerrar" }
                 }
             }
         }

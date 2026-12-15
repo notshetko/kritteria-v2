@@ -16,16 +16,19 @@ Grid {
 
     BotonIcono {
         icono: "screenshot_region"
+        tooltip: "Captura por región"
         onClic: RecorderService.takeRegionScreenshot()
     }
 
     BotonIcono {
         icono: "colorize"
+        tooltip: "Cuentagotas"
         onClic: Quickshell.execDetached(["hyprpicker", "-a"])
     }
 
     BotonIcono {
         icono: RecorderService.recording ? "stop_circle" : "screen_record"
+        tooltip: RecorderService.recording ? "Detener grabación" : "Grabar pantalla"
         resaltado: RecorderService.recording
         peligro: RecorderService.recording
         onClic: RecorderService.toggleRecording()

@@ -1,8 +1,13 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import QtQuick
+import qs.config
 
 Row {
-    spacing: 12
+    id: root
+
+    spacing: 8
 
     SystemClock {
         id: reloj
@@ -12,22 +17,24 @@ Row {
     Text {
         anchors.verticalCenter: parent.verticalCenter
         text: Qt.formatDateTime(reloj.date, "ddd, dd/MM")
-        color: "white"
-        font.pixelSize: 15
+        color: Theme.textSecondary
+        font.family: Config.options.appearance.fontFamily
+        font.pixelSize: 10
     }
 
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
-        width: 64
-        height: 28
-        radius: 14
-        color: "#8e7cc3"
+        width: 1
+        height: 14
+        color: Theme.separator
+    }
 
-        Text {
-            anchors.centerIn: parent
-            text: Qt.formatDateTime(reloj.date, "hh:mm")
-            color: "white"
-            font.bold: true
-        }
+    Text {
+        anchors.verticalCenter: parent.verticalCenter
+        text: Qt.formatDateTime(reloj.date, "hh:mm")
+        color: Theme.textPrimary
+        font.family: Config.options.appearance.fontFamily
+        font.pixelSize: 12
+        font.weight: Font.DemiBold
     }
 }

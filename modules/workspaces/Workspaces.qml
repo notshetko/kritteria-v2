@@ -33,19 +33,28 @@ Grid {
             readonly property int numero: index + 1
             readonly property bool activo: Hyprland.focusedWorkspace?.id === numero
             readonly property bool ocupado: Hyprland.workspaces.values.some(w => w.id === numero)
+            readonly property bool hovered: area.containsMouse
 
-            width: root.vertical ? 10 : (dot.activo ? 28 : 10)
-            height: root.vertical ? (dot.activo ? 28 : 10) : 10
-            radius: 5
-            color: dot.activo ? Theme.accent : (dot.ocupado ? Theme.textSecondary : Theme.surfaceContainerHighest)
+            width: root.vertical ? 7 : (dot.activo ? 22 : 7)
+            height: root.vertical ? (dot.activo ? 22 : 7) : 7
+            radius: Math.min(width, height) / 2
+            color: dot.activo
+                ? Theme.accent
+                : dot.hovered
+                    ? Theme.textSecondary
+                    : dot.ocupado
+                        ? Qt.rgba(Theme.surfaceVariantText.r, Theme.surfaceVariantText.g, Theme.surfaceVariantText.b, 0.45)
+                        : Qt.rgba(Theme.surfaceVariantText.r, Theme.surfaceVariantText.g, Theme.surfaceVariantText.b, 0.18)
 
-            Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 140 } }
 
             MouseArea {
+                id: area
                 anchors.fill: parent
-                anchors.margins: -3
+                anchors.margins: -4
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch("workspace " + dot.numero)
             }

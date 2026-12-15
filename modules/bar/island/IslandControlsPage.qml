@@ -8,14 +8,14 @@ import qs.services
 Column {
     id: root
 
-    spacing: 10
+    spacing: 12
 
     Grid {
         id: toggles
         width: parent.width
         columns: 2
-        rowSpacing: 8
-        columnSpacing: 8
+        rowSpacing: 10
+        columnSpacing: 10
 
         QuickToggle {
             width: (toggles.width - toggles.columnSpacing) / 2

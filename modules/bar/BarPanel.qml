@@ -30,7 +30,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: (!fullscreenOnMonitor && Config.options.bar.reserveSpace)
-        ? (thickness + (floating ? 8 : 0))
+        ? (thickness + (floating ? 6 : 0))
         : 0
 
     anchors {
@@ -88,16 +88,16 @@ PanelWindow {
             id: leftPill
             anchors {
                 left: root.vertical ? undefined : parent.left
-                leftMargin: root.vertical ? 0 : 12
+                leftMargin: root.vertical ? 0 : 10
                 top: root.vertical ? parent.top : undefined
-                topMargin: root.vertical ? 12 : 0
+                topMargin: root.vertical ? 10 : 0
                 verticalCenter: root.vertical ? undefined : parent.verticalCenter
                 horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
             }
             visible: Config.options.bar.leftModules.length > 0
-            width: root.vertical ? 40 : leftFlow.implicitWidth + 24
-            height: root.vertical ? leftFlow.implicitHeight + 24 : 40
-            radius: Config.options.appearance.cornerRadius
+            width: root.vertical ? 38 : leftFlow.implicitWidth + 20
+            height: root.vertical ? leftFlow.implicitHeight + 20 : 38
+            radius: height / 2
             color: Theme.pillBackground
             border.width: 1
             border.color: Theme.pillBorder
@@ -107,7 +107,7 @@ PanelWindow {
                 id: leftFlow
                 anchors.centerIn: parent
                 columns: root.vertical ? 1 : Math.max(1, Config.options.bar.leftModules.length)
-                spacing: 10
+                spacing: 8
                 verticalItemAlignment: Grid.AlignVCenter
                 horizontalItemAlignment: Grid.AlignHCenter
 
@@ -127,16 +127,16 @@ PanelWindow {
             id: rightPill
             anchors {
                 right: root.vertical ? undefined : parent.right
-                rightMargin: root.vertical ? 0 : 12
+                rightMargin: root.vertical ? 0 : 10
                 bottom: root.vertical ? parent.bottom : undefined
-                bottomMargin: root.vertical ? 12 : 0
+                bottomMargin: root.vertical ? 10 : 0
                 verticalCenter: root.vertical ? undefined : parent.verticalCenter
                 horizontalCenter: root.vertical ? parent.horizontalCenter : undefined
             }
             visible: Config.options.bar.rightModules.length > 0
-            width: root.vertical ? 40 : rightFlow.implicitWidth + 20
-            height: root.vertical ? rightFlow.implicitHeight + 20 : 40
-            radius: Config.options.appearance.cornerRadius
+            width: root.vertical ? 38 : rightFlow.implicitWidth + 16
+            height: root.vertical ? rightFlow.implicitHeight + 16 : 38
+            radius: height / 2
             color: Theme.pillBackground
             border.width: 1
             border.color: Theme.pillBorder
@@ -146,7 +146,7 @@ PanelWindow {
                 id: rightFlow
                 anchors.centerIn: parent
                 columns: root.vertical ? 1 : Math.max(1, Config.options.bar.rightModules.length)
-                spacing: 6
+                spacing: 2
                 verticalItemAlignment: Grid.AlignVCenter
                 horizontalItemAlignment: Grid.AlignHCenter
 
@@ -169,9 +169,9 @@ PanelWindow {
             horizontalCenter: root.vertical ? undefined : parent.horizontalCenter
             verticalCenter: root.vertical ? parent.verticalCenter : undefined
             top: root.edge === "top" ? parent.top : undefined
-            topMargin: root.edge === "top" ? 4 : 0
+            topMargin: root.edge === "top" ? 3 : 0
             bottom: root.edge === "bottom" ? parent.bottom : undefined
-            bottomMargin: root.edge === "bottom" ? 4 : 0
+            bottomMargin: root.edge === "bottom" ? 3 : 0
             left: root.edge === "left" ? parent.left : undefined
             leftMargin: root.edge === "left" ? 4 : 0
             right: root.edge === "right" ? parent.right : undefined

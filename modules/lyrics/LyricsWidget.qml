@@ -32,18 +32,18 @@ Item {
     Column {
         anchors.fill: parent
         anchors.margins: 4
-        spacing: 4
+        spacing: 5
 
         Row {
             width: parent.width
-            height: 18
+            height: 16
             spacing: 6
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "lyrics"
                 font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 14
+                font.pixelSize: 13
                 color: Theme.accent
             }
 
@@ -54,22 +54,22 @@ Item {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 11
-                color: Theme.surfaceText
-                opacity: 0.6
+                font.pixelSize: 10
+                color: Theme.textSecondary
+                opacity: 0.65
             }
         }
 
         Item {
             width: parent.width
-            height: parent.height - 22
+            height: parent.height - 20
             clip: true
 
             Column {
                 visible: root.service.synced
                 width: parent.width
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 3
+                spacing: 5
 
                 Repeater {
                     model: 5
@@ -86,12 +86,12 @@ Item {
                         maximumLineCount: 2
                         elide: Text.ElideRight
                         text: root.service.lineAt(lineIdx)
-                        color: Theme.surfaceText
-                        opacity: dist === 0 ? 1.0 : dist === 1 ? 0.55 : dist === 2 ? 0.28 : 0.0
+                        color: Theme.textPrimary
+                        opacity: dist === 0 ? 1.0 : dist === 1 ? 0.5 : dist === 2 ? 0.22 : 0.0
                         font.family: Config.options.appearance.fontFamily
                         font.pixelSize: dist === 0
-                            ? Math.max(13, Math.min(20, root.height * 0.13))
-                            : Math.max(10, Math.min(14, root.height * 0.085))
+                            ? Math.max(12, Math.min(18, root.height * 0.12))
+                            : Math.max(9, Math.min(12, root.height * 0.075))
                         font.weight: dist === 0 ? Font.DemiBold : Font.Normal
                         Behavior on opacity { NumberAnimation { duration: 180 } }
                     }
@@ -117,7 +117,7 @@ Item {
                 color: Theme.surfaceText
                 opacity: 0.55
                 font.family: Config.options.appearance.fontFamily
-                font.pixelSize: Math.max(11, Math.min(15, root.height * 0.09))
+                font.pixelSize: Math.max(10, Math.min(14, root.height * 0.085))
             }
         }
     }

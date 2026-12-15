@@ -43,11 +43,11 @@ Rectangle {
         return "controls"
     }
 
-    implicitWidth: root.vertical ? 40
-        : (root.pinnedOpen ? 360 : root.glanceVisible ? 300 : 154)
-    implicitHeight: root.vertical ? 40
-        : (root.pinnedOpen ? panel.implicitHeight + 24 : root.glanceVisible ? 76 : 40)
-    radius: root.pinnedOpen ? Config.options.appearance.cornerRadius : height / 2
+    implicitWidth: root.vertical ? 38
+        : (root.pinnedOpen ? 372 : root.glanceVisible ? 312 : 146)
+    implicitHeight: root.vertical ? 38
+        : (root.pinnedOpen ? panel.implicitHeight + 28 : root.glanceVisible ? 72 : 38)
+    radius: root.pinnedOpen ? Theme.radiusXl : height / 2
     color: root.pinnedOpen ? Theme.islandExpandedBackground
         : root.glanceVisible ? Theme.islandHoverBackground
         : Theme.islandBackground
@@ -55,8 +55,8 @@ Rectangle {
     border.color: Theme.islandBorder
     clip: true
 
-    Behavior on implicitWidth { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-    Behavior on implicitHeight { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on implicitWidth { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
+    Behavior on implicitHeight { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
     Behavior on color { ColorAnimation { duration: 180 } }
 
     HoverHandler { id: hover }
@@ -79,7 +79,7 @@ Rectangle {
     // Compacta
     Row {
         anchors.centerIn: parent
-        spacing: 8
+        spacing: 7
         visible: !root.glanceVisible && !root.pinnedOpen
         z: 1
 
@@ -89,11 +89,12 @@ Rectangle {
             text: Qt.formatDateTime(clock.date, "ddd, dd/MM")
             color: Theme.textSecondary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: 10
         }
         Rectangle {
             visible: !root.vertical
-            width: 1; height: 18
+            width: 1
+            height: 14
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.separator
         }
@@ -102,17 +103,25 @@ Rectangle {
             text: Qt.formatDateTime(clock.date, "hh:mm")
             color: Theme.textPrimary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: 12
             font.weight: Font.DemiBold
         }
-        Text {
+        Rectangle {
             visible: (root.activities.length > 0 || NotificationService.count > 0) && !root.vertical
+            width: 22
+            height: 22
+            radius: 7
             anchors.verticalCenter: parent.verticalCenter
-            text: root.recording ? "fiber_manual_record"
-                : NotificationService.count > 0 ? "notifications" : (root.activities[0]?.icon ?? "")
-            font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 16
-            color: root.recording ? Theme.danger : Theme.accent
+            color: root.recording ? Theme.errorContainer : Theme.accentSoft
+
+            Text {
+                anchors.centerIn: parent
+                text: root.recording ? "fiber_manual_record"
+                    : NotificationService.count > 0 ? "notifications" : (root.activities[0]?.icon ?? "")
+                font.family: Config.options.appearance.iconFontFamily
+                font.pixelSize: 14
+                color: root.recording ? Theme.errorContainerText : Theme.accent
+            }
         }
     }
 
@@ -121,7 +130,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: 14
         anchors.rightMargin: 14
-        spacing: 9
+        spacing: 8
         visible: root.glanceVisible && !root.pinnedOpen && !root.vertical
         z: 1
 
@@ -130,11 +139,12 @@ Rectangle {
             text: Qt.formatDateTime(clock.date, "hh:mm")
             color: Theme.textPrimary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: 12
             font.weight: Font.DemiBold
         }
         Rectangle {
-            width: 1; height: 22
+            width: 1
+            height: 20
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.separator
         }
@@ -157,21 +167,23 @@ Rectangle {
             text: Qt.formatDateTime(clock.date, "ddd, dd MMMM yyyy")
             color: Theme.textSecondary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 11
         }
     }
 
     // Panel fijado
     Column {
         id: panel
-        anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 14
+        spacing: 10
         visible: root.pinnedOpen && !root.vertical
 
         Item {
             width: parent.width
-            height: 26
+            height: 28
 
             Row {
                 anchors.left: parent.left
@@ -195,10 +207,10 @@ Rectangle {
                 component TabButton: Rectangle {
                     required property string pageId
                     required property string glyph
-                    width: 24
-                    height: 24
-                    radius: 8
-                    color: root.activePage === pageId ? Theme.accent
+                    width: 26
+                    height: 26
+                    radius: 9
+                    color: root.activePage === pageId ? Theme.accentSoft
                         : (tabArea.containsMouse ? Theme.hoverBackground : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text {
@@ -206,7 +218,7 @@ Rectangle {
                         text: parent.glyph
                         font.family: Config.options.appearance.iconFontFamily
                         font.pixelSize: 16
-                        color: root.activePage === parent.pageId ? Theme.accentText : Theme.textSecondary
+                        color: root.activePage === parent.pageId ? Theme.accent : Theme.textSecondary
                     }
                     MouseArea {
                         id: tabArea
@@ -222,8 +234,9 @@ Rectangle {
                 TabButton { pageId: "notifications"; glyph: "notifications" }
 
                 Rectangle {
-                    width: 24; height: 24
-                    radius: 8
+                    width: 26
+                    height: 26
+                    radius: 9
                     color: closeArea.containsMouse ? Theme.hoverBackground : "transparent"
                     Text {
                         anchors.centerIn: parent
@@ -243,7 +256,6 @@ Rectangle {
             }
         }
 
-        Rectangle { width: parent.width; height: 1; color: Theme.separator }
 
         Loader {
             id: pageLoader
