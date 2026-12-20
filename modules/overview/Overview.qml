@@ -44,7 +44,9 @@ Scope {
     }
 
     function switchToWorkspace(id) {
-        Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })")
+        Hyprland.dispatch(Hyprland.usingLua
+            ? `hl.dsp.focus({ workspace = ${id} })`
+            : `workspace ${id}`)
         OverviewState.close()
     }
 

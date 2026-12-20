@@ -17,7 +17,7 @@ Grid {
     BotonIcono {
         icono: "screenshot_region"
         tooltip: "Captura por región"
-        onClic: RecorderService.takeRegionScreenshot()
+        onClic: ScreenshotService.start()
     }
 
     BotonIcono {

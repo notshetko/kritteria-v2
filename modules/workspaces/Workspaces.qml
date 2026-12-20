@@ -15,12 +15,24 @@ Grid {
     verticalItemAlignment: Grid.AlignVCenter
     horizontalItemAlignment: Grid.AlignHCenter
 
+    function irA(numero) {
+        Hyprland.dispatch(Hyprland.usingLua
+            ? `hl.dsp.focus({ workspace = ${numero} })`
+            : `workspace ${numero}`)
+    }
+
+    function relativo(delta) {
+        Hyprland.dispatch(Hyprland.usingLua
+            ? `hl.dsp.focus({ workspace = "r${delta > 0 ? "+1" : "-1"}" })`
+            : `workspace e${delta > 0 ? "+1" : "-1"}`)
+    }
+
     WheelHandler {
         onWheel: event => {
             if (event.angleDelta.y > 0)
-                Hyprland.dispatch("workspace e-1")
+                root.relativo(-1)
             else if (event.angleDelta.y < 0)
-                Hyprland.dispatch("workspace e+1")
+                root.relativo(1)
         }
     }
 
@@ -56,7 +68,7 @@ Grid {
                 anchors.margins: -4
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Hyprland.dispatch("workspace " + dot.numero)
+                onClicked: root.irA(dot.numero)
             }
         }
     }

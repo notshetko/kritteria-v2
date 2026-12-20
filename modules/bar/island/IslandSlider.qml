@@ -43,7 +43,12 @@ Item {
             width: parent.width - 24 - 10 - 46
             from: root.from
             to: root.to
-            value: root.value
+
+            Binding on value {
+                value: root.value
+                when: !slider.pressed
+                restoreMode: Binding.RestoreBindingOrValue
+            }
 
             onMoved: root.moved(slider.value)
 

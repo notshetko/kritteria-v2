@@ -20,14 +20,6 @@ Singleton {
         fi
     `
 
-    readonly property string screenshotScript: `
-        region="$(slurp)" || exit 1
-        dir="$HOME/Pictures/Screenshots"
-        mkdir -p "$dir"
-        file="$dir/screenshot_$(date +%Y-%m-%d_%H.%M.%S).png"
-        grim -g "$region" - | tee "$file" | wl-copy
-    `
-
     Process {
         id: checkProc
         command: ["pgrep", "-x", "wf-recorder"]
@@ -55,10 +47,6 @@ Singleton {
     function stopRecording() {
         Quickshell.execDetached(["pkill", "-x", "wf-recorder"])
         root.recording = false
-    }
-
-    function takeRegionScreenshot() {
-        Quickshell.execDetached(["bash", "-c", root.screenshotScript])
     }
 
     Timer {
