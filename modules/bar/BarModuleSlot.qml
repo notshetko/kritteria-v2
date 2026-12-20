@@ -50,7 +50,7 @@ Loader {
 
     Component {
         id: clockComp
-        Reloj {}
+        Reloj { vertical: root.vertical }
     }
 
     Component {
