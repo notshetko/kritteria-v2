@@ -1,50 +1,70 @@
 # Kritteria v2 bar — desarrollo y estado
 
-Este documento resume el trabajo realizado en la barra de Kritteria v2 y deja constancia de los cambios y de los problemas detectados durante la depuración.
+Este documento resume la arquitectura, el trabajo realizado y el estado de las comprobaciones de la barra de Kritteria v2.
 
 ## Objetivo
 
 Mejorar `modules/bar` conservando su diseño modular y soporte multi-monitor, acercando la presentación a la barra de referencia de Kritteria y haciendo que el centro sea una superficie de actividades interactiva, no solo una cápsula estática con reloj y música.
 
+## Arquitectura actual
+
+- `shell.qml` monta el shell normal o un modo de previsualización según `KRITTERIA_TEST` (`widgets`, `lock`, `overview`, `lyrics`, `wallpaper`, `region`, `island`).
+- `modules/bar/BarShell.qml` crea un `BarPanel` y un `DesktopLayer` por pantalla mediante `Variants` sobre `Quickshell.screens`.
+- `BarPanel` es un `PanelWindow` de wlr-layer-shell: reserva espacio, se oculta en pantalla completa y usa una máscara para que solo la barra y la isla reciban clics. Ya no se usa `FloatingWindow` para la barra.
+- Los módulos de la barra se cargan con `BarModuleSlot`: `workspaces`, `specialWorkspaces`, `activeWindow`, `dynamicIsland`, `clock`, `keyboard`, `utilities` y `system`.
+- La configuración vive en `config/Config.qml` (adaptador JSON en `~/.config/kritteria-v2/config.json`) y el tema en `config/Theme.qml`, con colores de skwd-wall-v2.
+- Los servicios singleton de `services/` cubren audio, red, Bluetooth, batería, MPRIS y letras, CAVA, grabación, capturas, wallpaper, notificaciones, bloqueo, widgets de escritorio y atajos.
+
 ## Cambios realizados
 
 ### Barra y distribución
 
-- Se corrigió el enlace de configuración en `BarShell.qml`: cada panel recibe el `BarConfig` compartido.
-- Se mantuvieron instancias por pantalla usando `Quickshell.screens` y `Variants`.
-- Se pulió el estilo Catppuccin: fondos oscuros, cápsulas, bordes sutiles y espaciado más compacto.
-- Se incorporaron al lado derecho botones de teclado, utilidades y accesos de sistema para audio, red, Bluetooth y energía.
-- Se comenzó una variante de depuración basada en una ventana flotante de tamaño de monitor, con la barra compacta colocada en el borde configurado.
+- Instancias por pantalla usando `Quickshell.screens` y `Variants`.
+- Estilo oscuro con cápsulas, bordes sutiles y espaciado compacto.
+- Botones de teclado, utilidades y sistema (audio, red, Bluetooth y sesión).
+- Máscara de entrada en `BarPanel` para no bloquear clics fuera de la barra.
+- `DesktopLayer` en la capa inferior cuando los widgets están bloqueados y en la superior durante la edición.
 
 ### Isla central y multimedia
 
-- Se investigó la implementación de Dynamic Island de Impasto. La idea adoptada fue usar una cápsula con estados y contenido contextual, y no replicar su shell completa.
-- Se añadieron estados compacto, resumen al pasar el cursor y expandido/fijado con clic.
-- El resumen puede representar actividades activas; la actividad multimedia muestra portada, metadatos y controles MPRIS.
-- Se añadieron selección entre reproductores disponibles, visualizador CAVA y una actividad indicativa de `wf-recorder`.
-- Se corrigió un bucle de enlace QML relacionado con la selección del reproductor: la propiedad derivada `player` ya no escribe en el estado del que depende.
-- Se ampliaron las áreas de clic de los controles multimedia para hacerlos más fáciles de usar.
-- Se aumentó la altura de la isla expandida y se añadió la fila de visualizador, que antes recibía datos de CAVA pero no los dibujaba.
-- Se eliminó un `Process` de grabación que estaba definido pero no se utilizaba.
+- Cápsula con estados compacto, resumen al pasar el cursor y expandido/fijado con clic.
+- Actividades contextuales: reproducción MPRIS y grabación con `wf-recorder`.
+- Página multimedia con portada, metadatos, controles MPRIS, letra sincronizada y visualizador CAVA.
+- Selección de reproductor sin bucles de enlace QML.
+- Páginas de controles (Wi-Fi, Bluetooth, batería, sesión, volumen y wallpaper) y de notificaciones.
 
-## Depuración de FloatingWindow
+### Escritorio, overview y utilidades
 
-Al intentar usar `FloatingWindow` para dar a la barra una superficie de pantalla completa durante la depuración, la configuración mostró errores de propiedades inexistentes en la versión local de Quickshell:
+- Widgets de escritorio arrastrables (visualizador CAVA y letras) con barra de edición para añadir, cambiar modo, quitar y bloquear.
+- Overview con buscador de aplicaciones, navegación por teclado y lista de espacios de trabajo.
+- Lockscreen con reloj, PAM y preview aislada.
+- Captura por región con congelado de pantalla, selección, guardado en `~/Imágenes/Screenshots` y copia al portapapeles. El botón de la barra usa este mismo overlay.
+- Control de wallpaper mediante `skwd-helm` / `skwd-wall-v2`.
 
-1. `y` no se aceptó como propiedad de la ventana.
-2. Después se rechazó `flags`.
-3. Después se rechazó `visibility`.
+### Compatibilidad con Hyprland
 
-Por ese motivo se quitaron esas propiedades y se dejó el tamaño mediante `width`/`height`, manteniendo el área de contenido y el layout de la barra separados. El último cambio intenta evitar las propiedades incompatibles reportadas, pero **requiere validación en la versión de Quickshell instalada**. No se pudo ejecutar Quickshell ni verificar el resultado visual desde el entorno de edición.
+- `Workspaces` y `Overview` eligen el comando según `Hyprland.usingLua`:
+  - Lua: `hl.dsp.focus({ workspace = N })` y `hl.dsp.focus({ workspace = "r+1" | "r-1" })`.
+  - Clásico: `workspace N` y `workspace e+1 | e-1`.
+- `SpecialWorkspaces` ya alternaba entre `hl.dsp.workspace.toggle_special` y `togglespecialworkspace`.
 
-## Estado y comprobaciones pendientes
+### Correcciones recientes
 
-- Reiniciar Quickshell con la rama actual y comprobar que `BarShell` y `BarPanel` cargan sin errores.
-- Validar que la ventana flotante cubre el monitor y que la franja de barra queda en el borde correcto; revisar también la orientación vertical.
-- Probar anterior, pausa/reproducción, siguiente y selección entre reproductores MPRIS.
-- Confirmar que CAVA está instalado, que la ruta de configuración existe y que el espectro aparece durante la reproducción.
-- Probar aparición/desaparición de `wf-recorder` y el comportamiento del resumen y la expansión.
-- Comprobar si la geometría de una ventana flotante a pantalla completa interfiere con los clics sobre ventanas subyacentes; si es así, la ventana puede necesitar una máscara de entrada o volver a `PanelWindow` para el funcionamiento normal.
+- El slider de volumen vuelve a sincronizarse con el servicio mediante `Binding` cuando el usuario no lo está arrastrando.
+- Se eliminó de `RecorderService` el script de captura duplicado que guardaba en `~/Pictures/Screenshots`.
+
+## Validación
+
+- `qmllint` de Qt 6.12 no reporta errores de sintaxis; solo avisos de importación de los módulos `qs.*`, que Quickshell resuelve en tiempo de ejecución.
+- Carga completa del shell en un KWin virtual aislado (`kwin_wayland --virtual`), sin errores QML. Los únicos avisos son esperados en ese entorno: sin socket de Hyprland, PipeWire no disponible y servidor de notificaciones ya registrado.
+- IPC probado en esa sesión: `widgetsLocked`, `toggleOverview`/`overviewOpen`, `lyricsDemo`/`lyricsLine`/`lyricsSynced` y `screenshotSelecting`.
+
+## Comprobaciones pendientes
+
+- Verificación visual en Hyprland real: bordes, máscara de la barra, ocultado en pantalla completa y orientación vertical.
+- Reproducción MPRIS real (anterior, pausa, siguiente y cambio de reproductor).
+- CAVA durante reproducción y aparición/desaparición del indicador de grabación.
+- Atajos globales de Hyprland y comportamiento del lockscreen real.
 
 ## Historial relevante
 
@@ -54,4 +74,12 @@ Por ese motivo se quitaron esas propiedades y se dejó el tamaño mediante `widt
 - `1675f39` — estados de actividad para la isla y expansión multimedia.
 - `bd90f74` — corrección del ciclo MPRIS y objetivos de clic.
 - `ce2d299` — más altura, visualizador CAVA y eliminación del proceso sin uso.
-- `176e487`, `1b3d82b`, `398d582`, `cf7877d` — iteraciones de depuración de la ventana flotante y retirada progresiva de propiedades no admitidas.
+- `176e487`, `1b3d82b`, `398d582`, `cf7877d` — iteraciones de depuración de la ventana flotante; después la barra pasó a `PanelWindow`.
+- `a5803a0` — refactor sobre configuración/tema, widgets de escritorio y lockscreen.
+- `03a976a` — overview y lanzador de aplicaciones.
+- `bb23f4d` — servicio de letras sincronizadas y widget de letras.
+- `2c42d4a` — controles de wallpaper con skwd-wall-v2.
+- `32c0881` — selector de región para capturas.
+- `54325e0` — línea de letras en la isla y barra del widget de escritorio.
+- `bb51c43` — renovación visual M3 Expressive.
+- `0b8b3be` — compatibilidad de dispatch con Hyprland Lua, captura unificada y resincronización del volumen.
