@@ -54,6 +54,25 @@ Column {
             active: false
             onToggled: Quickshell.execDetached(["wlogout"])
         }
+        QuickToggle {
+            width: (toggles.width - toggles.columnSpacing) / 2
+            icon: "restart_alt"
+            title: "Recargar"
+            subtitle: "Hyprland + QS"
+            active: false
+            onToggled: {
+                Quickshell.execDetached(["hyprctl", "reload"])
+                Quickshell.reload(true)
+            }
+        }
+        QuickToggle {
+            width: (toggles.width - toggles.columnSpacing) / 2
+            icon: "swap_horiz"
+            title: "Kritteria normal"
+            subtitle: "Cambiar de shell"
+            active: false
+            onToggled: Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/switch-shell.sh")])
+        }
     }
 
     IslandSlider {

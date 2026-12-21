@@ -32,6 +32,7 @@ Mejorar `modules/bar` conservando su diseño modular y soporte multi-monitor, ac
 - Página multimedia con portada, metadatos, controles MPRIS, letra sincronizada y visualizador CAVA.
 - Selección de reproductor sin bucles de enlace QML.
 - Páginas de controles (Wi-Fi, Bluetooth, batería, sesión, volumen y wallpaper) y de notificaciones.
+- Botones de acción en controles: `Recargar` ejecuta `hyprctl reload` y `Quickshell.reload(true)`; `Kritteria normal` cambia a `end4-pC` con `scripts/switch-shell.sh` (y end4-pC incluye el botón inverso `scripts/switch-to-v2.sh` junto a su botón de recarga).
 
 ### Escritorio, overview y utilidades
 
@@ -74,6 +75,7 @@ Mejorar `modules/bar` conservando su diseño modular y soporte multi-monitor, ac
   - Overview: apertura/cierre con IPC y `Esc`, búsqueda escribiendo con `wtype` y lista de espacios de trabajo.
   - Barra compacta y simétrica: workspaces y botones del sistema junto a la isla, nombre de ventana a la izquierda; el título se expande al hacer hover y las cápsulas acompañan la expansión de la isla.
   - Isla: portada en estado compacto/glance, portada ampliada en la página multimedia, barras CAVA animadas y sutiles durante reproducción (proceso `cava` activo solo al reproducir), cierre automático tras 1 s sin hover y cierre con clic en cualquier punto de la pantalla.
+  - Botones de cambio de shell probados en ambos sentidos: el botón nuevo de end4-pC inicia kritteria-v2 y detiene end4-pC; `Kritteria normal` en la isla inicia end4-pC y detiene kritteria-v2. `Recargar` en la isla ejecuta `hyprctl reload` + recarga de Quickshell sin cambiar el PID y sin errores QML.
   - Sin errores QML nuevos en el log; configuración real de v2 intacta (`edge: top`, `widgetsLocked: true`), Spotify restaurado a pausa y volumen/layout/workspace restaurados al estado inicial.
 
 ## Comprobaciones pendientes
