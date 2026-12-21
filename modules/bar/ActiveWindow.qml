@@ -13,14 +13,20 @@ Item {
     readonly property string windowTitle: ToplevelManager.activeToplevel?.title ?? "Escritorio"
     readonly property string iconSource: root.appId !== "" ? Quickshell.iconPath(root.appId, "") : ""
 
-    implicitWidth: vertical ? 32 : 190
-    implicitHeight: 28
+    readonly property bool expanded: hover.hovered && !vertical
+
+    implicitWidth: vertical ? 30 : (expanded ? 196 : 80)
+    implicitHeight: 24
     visible: !vertical
+
+    Behavior on implicitWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+    HoverHandler { id: hover }
 
     Row {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        spacing: 8
+        spacing: 6
 
         Image {
             id: titleIcon
@@ -39,7 +45,7 @@ Item {
             text: root.windowTitle
             color: Theme.textPrimary
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 11
             font.weight: Font.Medium
             elide: Text.ElideRight
         }

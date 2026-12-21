@@ -51,9 +51,9 @@ Grid {
             readonly property bool abierto: root.activo === modelData
             readonly property bool existe: Hyprland.workspaces.values.some(w => w.name === "special:" + modelData)
 
-            width: 26
-            height: 26
-            radius: Theme.radiusXs
+            width: 24
+            height: 24
+            radius: 7
             color: boton.abierto
                 ? Theme.accentSoft
                 : area.containsMouse ? Theme.hoverBackground : "transparent"
@@ -64,7 +64,7 @@ Grid {
                 anchors.centerIn: parent
                 text: root.iconoPara(boton.modelData)
                 font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 16
+                font.pixelSize: 15
                 color: boton.abierto ? Theme.accent : Theme.textSecondary
                 opacity: boton.abierto || boton.existe ? 1 : 0.4
             }

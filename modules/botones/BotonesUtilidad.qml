@@ -10,7 +10,7 @@ Grid {
     property bool vertical: false
 
     columns: vertical ? 1 : 3
-    spacing: 4
+    spacing: 2
     verticalItemAlignment: Grid.AlignVCenter
     horizontalItemAlignment: Grid.AlignHCenter
 

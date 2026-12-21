@@ -11,7 +11,7 @@ Grid {
     property int cantidad: Config.options.bar.workspaceCount
 
     columns: vertical ? 1 : cantidad
-    spacing: 6
+    spacing: 5
     verticalItemAlignment: Grid.AlignVCenter
     horizontalItemAlignment: Grid.AlignHCenter
 
@@ -47,8 +47,8 @@ Grid {
             readonly property bool ocupado: Hyprland.workspaces.values.some(w => w.id === numero)
             readonly property bool hovered: area.containsMouse
 
-            width: root.vertical ? 7 : (dot.activo ? 22 : 7)
-            height: root.vertical ? (dot.activo ? 22 : 7) : 7
+            width: root.vertical ? 6 : (dot.activo ? 20 : 6)
+            height: root.vertical ? (dot.activo ? 20 : 6) : 6
             radius: Math.min(width, height) / 2
             color: dot.activo
                 ? Theme.accent

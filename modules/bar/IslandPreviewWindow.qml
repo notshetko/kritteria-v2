@@ -24,6 +24,7 @@ FloatingWindow {
         width: implicitWidth
         height: implicitHeight
         pinnedOpen: true
+        autoCloseEnabled: false
         page: win.initialPage
     }
 }

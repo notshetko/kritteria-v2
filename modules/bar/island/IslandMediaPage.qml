@@ -3,40 +3,30 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.config
 import qs.services
+import qs.modules.bar.island
 
 Item {
     id: root
 
     property var player: null
-    implicitHeight: 148
+    implicitHeight: 160
 
     readonly property bool hasPlayer: root.player !== null
 
     Row {
         anchors.fill: parent
-        spacing: 12
+        spacing: 14
         visible: root.hasPlayer
 
-        Rectangle {
-            width: 84
-            height: 84
+        IslandCover {
+            size: 112
+            radius: 18
             anchors.verticalCenter: parent.verticalCenter
-            radius: 14
-            color: Theme.controlBackground
-            clip: true
-
-            Image {
-                anchors.fill: parent
-                source: root.player?.trackArtUrl ?? ""
-                sourceSize.width: 168
-                sourceSize.height: 168
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-            }
+            source: root.player?.trackArtUrl ?? ""
         }
 
         Column {
-            width: parent.width - 96
+            width: parent.width - 126
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
@@ -87,21 +77,14 @@ Item {
                 }
             }
 
-            Row {
-                spacing: 2
+            IslandVisualizer {
                 visible: Config.options.island.showVisualizer && (root.player?.isPlaying ?? false)
-                Repeater {
-                    model: Config.options.island.visualizerBars
-                    Rectangle {
-                        required property int index
-                        width: 3
-                        height: CavaService.values.length > 0
-                            ? Math.max(3, (CavaService.values[index] ?? 0) / 1000 * 22) : 3
-                        radius: 1.5
-                        color: Theme.accent
-                        Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
-                    }
-                }
+                bars: Config.options.island.visualizerBars
+                barWidth: 3
+                barSpacing: 2
+                maxBarHeight: 20
+                minBarHeight: 3
+                barOpacity: 0.65
             }
 
             Row {
@@ -149,7 +132,6 @@ Item {
                     color: root.player?.canGoNext ? Theme.textPrimary : Theme.textMuted
                     MouseArea {
                         anchors.fill: parent
-                        anchors.margins: -6
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.player?.next()
                     }

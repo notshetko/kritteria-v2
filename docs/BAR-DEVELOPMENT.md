@@ -56,6 +56,10 @@ Mejorar `modules/bar` conservando su diseño modular y soporte multi-monitor, ac
 - `IslandSlider` usa anclas entre el icono y la píldora de porcentaje en lugar de un `Row`; en la sesión real el track quedaba colapsado junto al icono.
 - `KeyboardService` ignora los eventos `activelayout` de teclados virtuales (por ejemplo `wtype`/`ydotoold`, cuyo keymap es `error`) y solo actualiza con el teclado principal.
 - `NotificationItem` usa `HoverHandler` para el estado hover de la tarjeta y del botón de cerrar, sin un `MouseArea` superpuesto que interfiera con el botón.
+- `BarPanel` ancla las cápsulas izquierda/derecha a los bordes de la isla central (separación de 6 px) para que se desplacen con su expansión; invierte el orden de los módulos para dejar workspaces y botones del sistema junto al centro, y compacta las cápsulas a 34 px de alto con 16 px de relleno y 4 px entre módulos.
+- `ActiveWindow` parte de 80 px y se expande a 196 px al pasar el cursor; el resto de módulos usa iconos/botones de 24 px y espaciados más compactos.
+- `DynamicIsland` usa anchos adaptativos en compacto y hover, 360 px fijados, portada (`IslandCover`) en compacto/glance/expandido (112 px en la página multimedia) y visualizador CAVA sutil (`IslandVisualizer`) cuando hay reproducción activa.
+- `IslandState` coordina el estado abierto de la isla: al abrirse, `BarPanel` cubre la pantalla para cerrarla con un clic en cualquier parte; si el cursor sale de la isla, se cierra automáticamente tras 1 segundo (`autoCloseEnabled` se desactiva en la preview).
 
 ## Validación
 
@@ -68,13 +72,15 @@ Mejorar `modules/bar` conservando su diseño modular y soporte multi-monitor, ac
   - Isla: estado compacto, hover con fecha/hora y actividad, panel fijado, pestaña multimedia con pista real de Spotify (Stella, portada y controles), letra sincronizada con `lyricsDemo`/`lyricsLine`/`lyricsSynced`, cierre con `X`.
   - Controles: slider de volumen visible, clic en 25 % cambió `wpctl` a 0.24, cambio externo a 55 % y restauración a 70 % se reflejaron en la UI; notificación con hover y cierre con el botón `X`.
   - Overview: apertura/cierre con IPC y `Esc`, búsqueda escribiendo con `wtype` y lista de espacios de trabajo.
-  - Sin errores QML nuevos en el log; configuración real de v2 intacta (`edge: top`, `widgetsLocked: true`) y volumen/layout/workspace restaurados al estado inicial.
+  - Barra compacta y simétrica: workspaces y botones del sistema junto a la isla, nombre de ventana a la izquierda; el título se expande al hacer hover y las cápsulas acompañan la expansión de la isla.
+  - Isla: portada en estado compacto/glance, portada ampliada en la página multimedia, barras CAVA animadas y sutiles durante reproducción (proceso `cava` activo solo al reproducir), cierre automático tras 1 s sin hover y cierre con clic en cualquier punto de la pantalla.
+  - Sin errores QML nuevos en el log; configuración real de v2 intacta (`edge: top`, `widgetsLocked: true`), Spotify restaurado a pausa y volumen/layout/workspace restaurados al estado inicial.
 
 ## Comprobaciones pendientes
 
 - Verificación visual en Hyprland real: bordes, máscara de la barra, ocultado en pantalla completa y orientación vertical.
 - Reproducción MPRIS real (anterior, pausa, siguiente y cambio de reproductor).
-- CAVA durante reproducción y aparición/desaparición del indicador de grabación.
+- Aparición/desaparición del indicador de grabación con `wf-recorder`.
 - Atajos globales de Hyprland, lockscreen real y toggles de Wi-Fi/Bluetooth (no se alternaron durante la prueba para no cortar la conexión).
 
 ## Historial relevante

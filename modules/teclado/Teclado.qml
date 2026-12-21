@@ -7,9 +7,9 @@ import qs.services
 Rectangle {
     id: root
 
-    implicitWidth: Math.max(30, texto.implicitWidth + 16)
-    implicitHeight: 26
-    radius: Theme.radiusXs
+    implicitWidth: Math.max(26, texto.implicitWidth + 12)
+    implicitHeight: 24
+    radius: 7
     color: area.containsMouse ? Theme.hoverBackground : "transparent"
 
     Behavior on color { ColorAnimation { duration: 140 } }

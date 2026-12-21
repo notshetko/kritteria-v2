@@ -2,15 +2,17 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.config
+import qs.modules.bar.island
 
 Rectangle {
     id: root
 
     property string icon: ""
     property string title: ""
+    property string artUrl: ""
     signal activated()
 
-    implicitWidth: Math.min(140, label.implicitWidth + 34)
+    implicitWidth: Math.min(140, label.implicitWidth + (root.artUrl !== "" ? 40 : 34))
     implicitHeight: 26
     radius: height / 2
     color: area.containsMouse ? Theme.hoverBackground : Theme.controlBackground
@@ -21,7 +23,15 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 6
 
+        IslandCover {
+            visible: root.artUrl !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            size: 20
+            source: root.artUrl
+        }
+
         Text {
+            visible: root.artUrl === ""
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon
             font.family: Config.options.appearance.iconFontFamily

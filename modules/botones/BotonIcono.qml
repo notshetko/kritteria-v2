@@ -14,9 +14,9 @@ Rectangle {
 
     signal clic()
 
-    width: 26
-    height: 26
-    radius: Theme.radiusXs
+    width: 24
+    height: 24
+    radius: 7
     color: resaltado
         ? (peligro ? Theme.errorContainer : Theme.primaryContainer)
         : (area.containsMouse ? Theme.hoverBackground : "transparent")
@@ -27,7 +27,7 @@ Rectangle {
         anchors.centerIn: parent
         text: root.icono
         font.family: Config.options.appearance.iconFontFamily
-        font.pixelSize: 17
+        font.pixelSize: 16
         color: root.resaltado
             ? (root.peligro ? Theme.errorContainerText : Theme.primaryContainerText)
             : (area.containsMouse ? Theme.textPrimary : Theme.textSecondary)
