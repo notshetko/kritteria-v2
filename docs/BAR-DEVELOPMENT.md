@@ -52,19 +52,30 @@ Mejorar `modules/bar` conservando su diseño modular y soporte multi-monitor, ac
 
 - El slider de volumen vuelve a sincronizarse con el servicio mediante `Binding` cuando el usuario no lo está arrastrando.
 - Se eliminó de `RecorderService` el script de captura duplicado que guardaba en `~/Pictures/Screenshots`.
+- `AudioService` usa `PwObjectTracker` para el sink/source predeterminados de PipeWire; antes el volumen se quedaba en 0 % en la isla aunque `wpctl` mostrara otro valor.
+- `IslandSlider` usa anclas entre el icono y la píldora de porcentaje en lugar de un `Row`; en la sesión real el track quedaba colapsado junto al icono.
+- `KeyboardService` ignora los eventos `activelayout` de teclados virtuales (por ejemplo `wtype`/`ydotoold`, cuyo keymap es `error`) y solo actualiza con el teclado principal.
+- `NotificationItem` usa `HoverHandler` para el estado hover de la tarjeta y del botón de cerrar, sin un `MouseArea` superpuesto que interfiera con el botón.
 
 ## Validación
 
 - `qmllint` de Qt 6.12 no reporta errores de sintaxis; solo avisos de importación de los módulos `qs.*`, que Quickshell resuelve en tiempo de ejecución.
 - Carga completa del shell en un KWin virtual aislado (`kwin_wayland --virtual`), sin errores QML. Los únicos avisos son esperados en ese entorno: sin socket de Hyprland, PipeWire no disponible y servidor de notificaciones ya registrado.
 - IPC probado en esa sesión: `widgetsLocked`, `toggleOverview`/`overviewOpen`, `lyricsDemo`/`lyricsLine`/`lyricsSynced` y `screenshotSelecting`.
+- Prueba real en Hyprland (end4-pC detenido temporalmente y restaurado al terminar):
+  - Barra superior y módulos izquierda/derecha visibles; cambio de workspace 1↔2 con clic en los puntos usando dispatch Lua; layout de teclado `us`↔`es` con clic y restaurado a `English (US)`.
+  - Captura por región: overlay abierto y cancelado con `Esc`; selección 400×300→640×440 guardada como PNG 240×140 en `~/Imágenes/Screenshots` y copiada al portapapeles (archivo de prueba eliminado y portapapeles restaurado).
+  - Isla: estado compacto, hover con fecha/hora y actividad, panel fijado, pestaña multimedia con pista real de Spotify (Stella, portada y controles), letra sincronizada con `lyricsDemo`/`lyricsLine`/`lyricsSynced`, cierre con `X`.
+  - Controles: slider de volumen visible, clic en 25 % cambió `wpctl` a 0.24, cambio externo a 55 % y restauración a 70 % se reflejaron en la UI; notificación con hover y cierre con el botón `X`.
+  - Overview: apertura/cierre con IPC y `Esc`, búsqueda escribiendo con `wtype` y lista de espacios de trabajo.
+  - Sin errores QML nuevos en el log; configuración real de v2 intacta (`edge: top`, `widgetsLocked: true`) y volumen/layout/workspace restaurados al estado inicial.
 
 ## Comprobaciones pendientes
 
 - Verificación visual en Hyprland real: bordes, máscara de la barra, ocultado en pantalla completa y orientación vertical.
 - Reproducción MPRIS real (anterior, pausa, siguiente y cambio de reproductor).
 - CAVA durante reproducción y aparición/desaparición del indicador de grabación.
-- Atajos globales de Hyprland y comportamiento del lockscreen real.
+- Atajos globales de Hyprland, lockscreen real y toggles de Wi-Fi/Bluetooth (no se alternaron durante la prueba para no cortar la conexión).
 
 ## Historial relevante
 

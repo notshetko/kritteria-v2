@@ -16,7 +16,9 @@ Rectangle {
 
     implicitHeight: content.implicitHeight + 20
     radius: 14
-    color: area.containsMouse ? Theme.hoverBackground : Theme.controlBackground
+    color: hoverHandler.hovered || closeArea.containsMouse ? Theme.hoverBackground : Theme.controlBackground
+
+    HoverHandler { id: hoverHandler }
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -81,7 +83,7 @@ Rectangle {
         height: 24
         radius: 8
         color: closeArea.containsMouse ? Theme.hoverBackground : "transparent"
-        opacity: area.containsMouse ? 1 : 0
+        opacity: hoverHandler.hovered || closeArea.containsMouse ? 1 : 0
 
         Behavior on opacity { NumberAnimation { duration: 120 } }
 
@@ -100,12 +102,5 @@ Rectangle {
             cursorShape: Qt.PointingHandCursor
             onClicked: root.closeRequested()
         }
-    }
-
-    MouseArea {
-        id: area
-        anchors.fill: parent
-        hoverEnabled: true
-        z: -1
     }
 }

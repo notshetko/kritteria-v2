@@ -10,6 +10,7 @@ Singleton {
     id: root
 
     property string layoutName: ""
+    property string mainKeyboardName: ""
     property var layoutCodes: ({})
     readonly property string layoutCode: layoutCodes[layoutName] ?? layoutName
 
@@ -53,6 +54,8 @@ Singleton {
                 try {
                     const keyboards = JSON.parse(devicesCollector.text).keyboards
                     const mainKb = keyboards.find(t => t.main) ?? keyboards[0]
+                    if (mainKb?.name)
+                        root.mainKeyboardName = mainKb.name
                     if (mainKb?.active_keymap)
                         root.layoutName = mainKb.active_keymap
                 } catch (e) {
@@ -67,6 +70,11 @@ Singleton {
         function onRawEvent(event) {
             if (event.name === "activelayout") {
                 const comma = event.data.indexOf(",")
+                if (comma < 0)
+                    return
+                const keyboardName = event.data.substring(0, comma).trim()
+                if (root.mainKeyboardName && keyboardName !== root.mainKeyboardName)
+                    return
                 root.layoutName = event.data.substring(comma + 1).trim()
             }
         }

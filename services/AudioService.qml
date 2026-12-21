@@ -38,4 +38,8 @@ Singleton {
         if (root.audio)
             root.audio.muted = !root.audio.muted
     }
+
+    PwObjectTracker {
+        objects: [root.sink, root.source]
+    }
 }
