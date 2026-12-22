@@ -1,124 +1,1062 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import QtQuick.Shapes
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
 import qs.config
 import qs.services
 
+// Lyrica 1:1 port: SekaiPop-inspired lyric wheel.
+// Fits inside Kritteria v2's desktop widget frame; edit/unlock mode exposes
+// Lyrica Studio, the feature pill and the frame resize handle.
 Item {
     id: root
 
     property var config: ({})
     property bool editing: false
-    clip: true
-
-    readonly property var service: LyricsService
-    readonly property string header: {
-        if (LyricsService.demoMode)
-            return "Bohemian Rhapsody — Queen"
-        const p = LyricsService.player
-        if (!p)
-            return "Sin reproducción"
-        const title = (p.trackTitle ?? "").trim()
-        const artist = (p.trackArtist ?? "").trim()
-        if (!title)
-            return p.identity ?? "Reproductor"
-        return artist ? title + " — " + artist : title
+    readonly property var configEntry: root.config
+    property real shimmer: 0
+    property real beatPulse: 0
+    property real audioEnergy: 0.04
+    property real audioTargetEnergy: 0
+    property real lineProgress: 0
+    property real lyricBounce: 0
+    property bool songDone: false
+    property bool settingsOpen: false
+    property int activeWordIndex: -1
+    property real activeWordProgress: 0
+    property real karaokeHop: 0
+    property bool transitionMark: false
+    property bool instrumentalNow: false
+    property bool instrumentalCandidate: false
+    readonly property bool activeLineWordSynced: LyricsService.activeIndex >= 0 && (LyricsService.lyricsLines[LyricsService.activeIndex]?.words || []).length > 1
+    readonly property int centerSlot: LyricsService.before
+    // Mutable live state is intentional: the widget data is stored as a plain JS object,
+    // whose member mutations do not reliably notify QML bindings. Studio changes are relayed explicitly.
+    property bool blurEnabled: configEntry.enableBlur ?? true
+    property bool bounceEnabled: configEntry.enableBounce ?? true
+    property bool backgroundEnabled: configEntry.enableBackground ?? true
+    property bool glitchEnabled: configEntry.enableGlitch ?? true
+    property bool particlesEnabled: configEntry.enableParticles ?? true
+    property bool karaokeBallEnabled: configEntry.enableKaraokeBall ?? true
+    property bool waveLettersEnabled: configEntry.enableWaveLetters ?? false
+    property bool showSourceEnabled: configEntry.showSource ?? true
+    property real bounceIntensity: Math.max(0, Math.min(1, Number(configEntry.bounceIntensity ?? 0.55)))
+    property real waveIntensity: Number(configEntry.waveIntensity ?? 0.38)
+    property real waveSpeed: Number(configEntry.waveSpeed ?? 1.0)
+    property real cloudOpacity: Number(configEntry.cloudOpacity ?? 0.42)
+    property string accentMode: String(configEntry.accentMode ?? "album")
+    readonly property real rowHeight: Math.max(44, Math.min(90, (root.height - 30) / 7))
+    onActiveWordIndexChanged: {
+        if (root.karaokeBallEnabled && root.activeWordIndex >= 0)
+            karaokeHopAnimation.restart()
+    }
+    SequentialAnimation {
+        id: karaokeHopAnimation
+        NumberAnimation { target: root; property: "karaokeHop"; to: 1; duration: 62; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "karaokeHop"; to: 0; duration: 148; easing.type: Easing.InOutCubic }
     }
 
-    function cycleMode() {
-        LyricsService.reload()
+    readonly property string lyricFont: Config.options.appearance.fontFamily || "Sans"
+    property real lyricFontWeight: Math.max(400, Math.min(900, Number(root.configEntry.lyricFontWeight ?? 750)))
+    readonly property string albumArtUrl: String(LyricsService.activePlayer?.trackArtUrl ?? "")
+    // Canvas samples the current MPRIS artwork into a tiny palette. Text and outlines follow the album,
+    // with the outline always darker than the foreground for contrast. Theme colors are fallback only.
+    property color albumBaseColor: Theme.primary ?? "#b7a1ff"
+    property color albumSecondaryColor: Theme.secondary ?? "#8bc8ff"
+    readonly property color albumGlowColor: root.albumBaseColor
+    readonly property color lyricColor: {
+        if (root.accentMode === "theme") return Theme.primary ?? "#b7a1ff"
+        const c = root.albumBaseColor
+        const luminance = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+        return luminance < 0.40 ? Qt.lighter(c, 2.55) : luminance > 0.82 ? Qt.darker(c, 1.18) : Qt.lighter(c, 1.25)
+    }
+    readonly property color accentColor: {
+        const mode = root.accentMode
+        if (mode === "theme") return Theme.primary ?? "#b7a1ff"
+        return root.albumSecondaryColor
+    }
+    readonly property color mutedColor: Qt.lighter(root.albumBaseColor, 1.42)
+    readonly property color shadowColor: Qt.darker(root.lyricColor, 2.8)
+    readonly property color albumCloudColorA: Qt.lighter(root.albumBaseColor, 1.42)
+    readonly property color albumCloudColorB: root.albumBaseColor
+    readonly property color albumCloudColorC: root.albumSecondaryColor
+
+
+    function featureEnabled(key) {
+        if (key === "blur") return root.blurEnabled
+        if (key === "bounce") return root.bounceEnabled
+        if (key === "background") return root.backgroundEnabled
+        if (key === "glitch") return root.glitchEnabled
+        if (key === "particles") return root.particlesEnabled
+        if (key === "karaoke") return root.karaokeBallEnabled
+        return false
     }
 
-    Column {
-        anchors.fill: parent
-        anchors.margins: 4
-        spacing: 5
+    function toggleFeature(key) {
+        if (key === "blur") root.applyStudioSetting("enableBlur", !root.blurEnabled)
+        else if (key === "bounce") root.applyStudioSetting("enableBounce", !root.bounceEnabled)
+        else if (key === "background") root.applyStudioSetting("enableBackground", !root.backgroundEnabled)
+        else if (key === "glitch") root.applyStudioSetting("enableGlitch", !root.glitchEnabled)
+        else if (key === "particles") root.applyStudioSetting("enableParticles", !root.particlesEnabled)
+        else if (key === "karaoke") root.applyStudioSetting("enableKaraokeBall", !root.karaokeBallEnabled)
+    }
 
-        Row {
-            width: parent.width
-            height: 16
-            spacing: 6
+    function applyStudioSetting(key, value) {
+        const entry = root.configEntry
+        if (key === "enableBlur") { root.blurEnabled = !!value; entry.enableBlur = !!value }
+        else if (key === "enableBounce") { root.bounceEnabled = !!value; entry.enableBounce = !!value }
+        else if (key === "enableBackground") { root.backgroundEnabled = !!value; entry.enableBackground = !!value }
+        else if (key === "enableParticles") { root.particlesEnabled = !!value; entry.enableParticles = !!value }
+        else if (key === "enableKaraokeBall") { root.karaokeBallEnabled = !!value; entry.enableKaraokeBall = !!value }
+        else if (key === "enableGlitch") { root.glitchEnabled = !!value; entry.enableGlitch = !!value }
+        else if (key === "enableWaveLetters") { root.waveLettersEnabled = !!value; entry.enableWaveLetters = !!value }
+        else if (key === "bounceIntensity") { root.bounceIntensity = Number(value); entry.bounceIntensity = Number(value) }
+        else if (key === "lyricFontWeight") { root.lyricFontWeight = Number(value); entry.lyricFontWeight = Number(value) }
+        else if (key === "waveIntensity") { root.waveIntensity = Number(value); entry.waveIntensity = Number(value) }
+        else if (key === "waveSpeed") { root.waveSpeed = Number(value); entry.waveSpeed = Number(value) }
+        else if (key === "cloudOpacity") { root.cloudOpacity = Number(value); entry.cloudOpacity = Number(value) }
+        else if (key === "accentMode") { root.accentMode = String(value); entry.accentMode = String(value) }
+        if (entry.id)
+            DesktopWidgets.setWidgetField(entry.id, key, entry[key])
+    }
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "lyrics"
-                font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 13
-                color: Theme.accent
+    function normalizeLyricGeometry(value) {
+        return String(value || "").toLocaleLowerCase()
+            .replace(/\s+/g, "")
+            .replace(/[.,!?;:·…—\-]/g, "")
+            .replace(/[，。！？、：；・]/g, "")
+            .replace(/[()\[\]{}'"’“”]/g, "")
+    }
+
+    // Map timed provider tokens onto the exact characters rendered by Text.
+    // This avoids inventing spaces between fragments such as "de" + "vil's".
+    function wordSpanInLine(displayed, words, wordIndex) {
+        const source = String(displayed || "")
+        if (!words || wordIndex < 0 || wordIndex >= words.length) return null
+        const visibleIndexes = []
+        for (let i = 0; i < source.length; i++) {
+            const ch = source[i]
+            if (!/\s/.test(ch) && !/[.,!?;:·…—\-()\[\]{}\'\"，。！？、：；・]/.test(ch)) visibleIndexes.push(i)
+        }
+        const tokenTexts = words.map(w => normalizeLyricGeometry(String(w.romaji || w.text || w.word || "")))
+        const normalizedDisplay = normalizeLyricGeometry(source)
+        if (tokenTexts.join("") !== normalizedDisplay || tokenTexts[wordIndex].length === 0) return null
+        let startOffset = 0
+        for (let i = 0; i < wordIndex; i++) startOffset += tokenTexts[i].length
+        const endOffset = startOffset + tokenTexts[wordIndex].length
+        if (startOffset >= visibleIndexes.length || endOffset > visibleIndexes.length) return null
+        return { start: visibleIndexes[startOffset], end: visibleIndexes[endOffset - 1] + 1 }
+    }
+
+    function wordPrefixText(displayed, words, wordIndex) {
+        const span = wordSpanInLine(displayed, words, wordIndex)
+        return span ? String(displayed).slice(0, span.start) : ""
+    }
+
+    function wordSliceText(displayed, words, wordIndex) {
+        const span = wordSpanInLine(displayed, words, wordIndex)
+        return span ? String(displayed).slice(span.start, span.end) : ""
+    }
+
+    function highlightedLyricHtml(displayed, words, wordIndex, highlightColor) {
+        const source = String(displayed || "")
+        const span = wordSpanInLine(source, words, wordIndex)
+        if (!span) return ""
+        let out = "", active = false
+        const esc = ch => ch.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        for (let i = 0; i < source.length; i++) {
+            const nextActive = i >= span.start && i < span.end
+            if (nextActive !== active) {
+                out += nextActive ? "<font color='" + highlightColor + "'>" : "</font>"
+                active = nextActive
             }
+            out += esc(source[i])
+        }
+        if (active) out += "</font>"
+        return out
+    }
 
+    Process {
+        id: clearLyricsCache
+        command: ["bash", Quickshell.shellPath("scripts/lyrics/lyrics-runner.sh"), "--clear-cache"]
+        onExited: LyricsService.restartLyrics()
+    }
+
+    LyricaAudioEngine {
+        id: lyricAudioEngine
+        active: true
+        sensitivity: 1.0
+        maxValue: 1000
+    }
+
+
+
+    // Reuse the shell's existing CAVA stream; no second process or separate parser.
+    // Keep Lyrica mounted even while MPRIS changes tracks or LyricsService fetches lyrics.
+    visible: true
+    opacity: 1
+    clip: false
+
+    function clampWidth(value) { return Math.max(500, Math.min(2000, value)); }
+    function clampHeight(value) { return Math.max(280, Math.min(1000, value)); }
+
+    Timer {
+        interval: 16
+        repeat: true
+        running: root.visible
+        onTriggered: {
+            root.shimmer = root.shimmer + 0.013
+            // Use the shell visualizer's own smoothed bass bands and transient beat pulse.
+            const levels = lyricAudioEngine.levels
+            let lowBands = 0
+            let spectrumMean = 0
+            let spectrumPeak = 0
+            for (let i = 0; i < levels.length; i++) {
+                const level = Math.max(0, Math.min(1, Number(levels[i] || 0)))
+                if (i < 4) lowBands += level / 4
+                spectrumMean += level / Math.max(1, levels.length)
+                spectrumPeak = Math.max(spectrumPeak, level)
+            }
+            const beat = Math.max(0, Math.min(1, Number(lyricAudioEngine.bass || 0)))
+            const target = Math.max(0, Math.min(1, lowBands * 1.25 + beat * 1.35 + spectrumMean * 0.35 + spectrumPeak * 0.12))
+            root.audioTargetEnergy = target
+            const response = target > root.audioEnergy ? 0.68 : 0.12
+            root.audioEnergy += (target - root.audioEnergy) * response
+            root.beatPulse = Math.max(root.audioEnergy, beat)
+            root.lyricBounce = root.bounceEnabled
+                ? Math.min(0.24, Math.pow(root.audioEnergy, 0.72) * root.bounceIntensity * 0.30)
+                : 0
+            const active = LyricsService.activeIndex
+            const line = active >= 0 ? LyricsService.lyricsLines[active] : null
+            const next = active >= 0 ? LyricsService.lyricsLines[active + 1] : null
+            const start = Number(line?.time ?? 0)
+            const end = Number(next?.time ?? (start + 4))
+            root.lineProgress = end > start ? Math.max(0, Math.min(1, (LyricsService.currentPosition() - start) / (end - start))) : 0
+            const idx = LyricsService.activeIndex
+            const lines = LyricsService.lyricsLines
+            const now = LyricsService.currentPosition()
+            const lastLine = lines.length ? lines[lines.length - 1] : null
+            const lyricFinish = lastLine ? (Number(lastLine.end) > Number(lastLine.time) ? Number(lastLine.end) : Number(lastLine.time) + 4) + 0.20 : 0
+            const trackLength = Number(LyricsService.activePlayer?.length ?? 0)
+            const trackFinish = trackLength > 1 ? Math.max(Number(lastLine?.time) || 0, trackLength - 0.35) : lyricFinish
+            root.songDone = !!(idx === lines.length - 1 && lastLine && now >= trackFinish)
+            if (idx >= 0 && idx < lines.length) {
+                const line = lines[idx]
+                const start = Number(line.time) || 0
+                const end = idx + 1 < lines.length ? Number(lines[idx + 1].time) : start + 4
+                const words = line.words || []
+                if (words.length > 1) {
+                    let activeWord = -1
+                    let within = 0
+                    for (let i = 0; i < words.length; i++) {
+                        if (now >= Number(words[i].start) && now < Number(words[i].end)) {
+                            activeWord = i
+                            within = Math.max(0, Math.min(1, (now - Number(words[i].start)) / Math.max(0.03, Number(words[i].end) - Number(words[i].start))))
+                            break
+                        }
+                    }
+                    if (activeWord < 0) {
+                        const upcoming = words.findIndex(w => now < Number(w.start))
+                        if (upcoming > 0) {
+                            // Preserve the last real fragment at its end during a short provider timestamp gap.
+                            activeWord = upcoming - 1
+                            within = 1
+                        } else if (upcoming === 0) {
+                            activeWord = 0
+                            within = 0
+                        } else if (now >= Number(words[words.length - 1].end)) {
+                            activeWord = words.length - 1
+                            within = 1
+                        }
+                    }
+                    root.activeWordIndex = activeWord
+                    root.activeWordProgress = within
+                    root.instrumentalCandidate = false
+                } else {
+                    root.activeWordIndex = -1
+                    root.activeWordProgress = 0
+                    const nextStart = idx >= 0 && idx + 1 < lines.length ? Number(lines[idx + 1].time) : start + 4
+                    const lineEnd = Number(line.end) > start ? Number(line.end) : start + Math.min(5.0, Math.max(1.5, end - start))
+                    const silenceUntilNext = nextStart - lineEnd
+                    root.instrumentalCandidate = idx >= 0 && idx + 1 < lines.length && silenceUntilNext >= 2.8 && now >= lineEnd + 0.45 && now < nextStart - 0.25
+                }
+            } else { root.activeWordIndex = -1; root.activeWordProgress = 0; root.instrumentalCandidate = true }
+        }
+    }
+
+    // Avoid intrusive instrumental effects: wait 1 s before entering, leave 0.5 s early.
+    onInstrumentalCandidateChanged: {
+        if (instrumentalCandidate) {
+            instrumentalOffDelay.stop()
+            if (!instrumentalNow) instrumentalOnDelay.restart()
+        } else {
+            instrumentalOnDelay.stop()
+            if (instrumentalNow) instrumentalOffDelay.restart()
+        }
+    }
+    Timer { id: instrumentalOnDelay; interval: 1000; onTriggered: { if (root.instrumentalCandidate) root.instrumentalNow = true } }
+    Timer { id: instrumentalOffDelay; interval: 500; onTriggered: { if (!root.instrumentalCandidate) root.instrumentalNow = false } }
+
+    function resetAlbumPalette() {
+        // Reset immediately on track/art change so the previous song's palette never sticks.
+        root.albumBaseColor = "#a9baff"
+        root.albumSecondaryColor = "#8bded7"
+        paletteSampler.sourceUrl = root.albumArtUrl
+        if (root.albumArtUrl) paletteSampler.loadImage(root.albumArtUrl)
+    }
+    onAlbumArtUrlChanged: {
+        resetAlbumPalette()
+        paletteSampler.sourceUrl = root.albumArtUrl
+        if (root.albumArtUrl) paletteSampler.loadImage(root.albumArtUrl)
+    }
+    Connections {
+        target: LyricsService.activePlayer
+        function onTrackTitleChanged() {
+            root.songDone = false
+            root.transitionMark = true
+            root.resetAlbumPalette()
+            transitionTimer.restart()
+        }
+    }
+    Timer { id: transitionTimer; interval: 850; onTriggered: root.transitionMark = false }
+
+    Item {
+        anchors.fill: parent
+
+        // Source artwork remains hidden; its sampled colors drive the lyric fill, darker stroke and cloud.
+        // Canvas loads the MPRIS art URL directly, then samples its pixels on the GUI side.
+        // Keep the sampler inside the widget: off-screen/zero-opacity canvases can skip paint on some backends.
+        Canvas {
+            id: paletteSampler
+            x: 0
+            y: 0
+            width: 32
+            height: 32
+            opacity: 0.001
+            visible: true
+            property string sourceUrl: root.albumArtUrl
+
+            onSourceUrlChanged: {
+                if (sourceUrl && sourceUrl.length > 0) {
+                    loadImage(sourceUrl)
+                }
+            }
+            onImageLoaded: requestPaint()
+
+            onPaint: {
+                if (!sourceUrl || sourceUrl.length === 0) return
+                if (!isImageLoaded(sourceUrl)) {
+                    loadImage(sourceUrl)
+                    return
+                }
+
+                const ctx = getContext("2d")
+                try {
+                    ctx.clearRect(0, 0, width, height)
+                    ctx.drawImage(sourceUrl, 0, 0, width, height)
+                    const data = ctx.getImageData(0, 0, width, height).data
+                    const bins = Array.from({length: 18}, () => ({score: 0, r: 0, g: 0, b: 0}))
+                    let chromaPixels = 0
+
+                    for (let i = 0; i < data.length; i += 4) {
+                        if (data[i + 3] < 128) continue
+                        const r = data[i] / 255
+                        const g = data[i + 1] / 255
+                        const b = data[i + 2] / 255
+                        const maxc = Math.max(r, g, b)
+                        const minc = Math.min(r, g, b)
+                        const delta = maxc - minc
+                        const sat = maxc <= 0 ? 0 : delta / maxc
+                        const lum = r * 0.2126 + g * 0.7152 + b * 0.0722
+
+                        // Ignore near-white/near-black noise, but retain muted album colors.
+                        if (sat < 0.075 || lum < 0.035 || lum > 0.985) continue
+                        let hue = 0
+                        if (delta > 0) {
+                            if (maxc === r) hue = ((g - b) / delta) % 6
+                            else if (maxc === g) hue = (b - r) / delta + 2
+                            else hue = (r - g) / delta + 4
+                            hue = (hue / 6 + 1) % 1
+                        }
+
+                        const bucket = bins[Math.min(17, Math.floor(hue * 18))]
+                        const weight = (0.25 + sat * 1.15) * (0.65 + 0.35 * (1 - Math.abs(lum - 0.55)))
+                        bucket.score += weight
+                        bucket.r += r * weight
+                        bucket.g += g * weight
+                        bucket.b += b * weight
+                        chromaPixels++
+                    }
+
+                    bins.sort((a, b) => b.score - a.score)
+                    const toColor = bucket => bucket && bucket.score > 0
+                        ? Qt.rgba(bucket.r / bucket.score, bucket.g / bucket.score, bucket.b / bucket.score, 1)
+                        : null
+
+                    const primary = toColor(bins[0])
+                    const secondary = toColor(bins.find((bucket, index) => index > 0 && bucket.score > bins[0].score * 0.10))
+                    if (primary && chromaPixels > 0) {
+                        root.albumBaseColor = primary
+                        root.albumSecondaryColor = secondary || Qt.lighter(primary, 1.42)
+                    }
+                } catch (error) {
+                    // Keep the cool lilac/teal fallback when a backend blocks Canvas pixel readback.
+                }
+            }
+        }
+
+        // Layered radial-volume cloud ported from the HTML/CSS prototype.
+        // The old compiled puff shader is deliberately bypassed; QML owns the live blurred volumes.
+        LyricaCloud {
+            anchors.fill: parent
+            z: 0
+            time: root.shimmer
+            energy: root.audioEnergy
+            colorA: root.albumBaseColor
+            colorB: root.albumSecondaryColor
+            colorC: root.albumCloudColorC
+            blurEnabled: root.blurEnabled
+            strength: root.backgroundEnabled && LyricsService.playing ? root.cloudOpacity : 0
+        }
+
+        Item {
+            anchors.fill: parent
+            readonly property int idx: LyricsService.activeIndex
+            readonly property var lines: LyricsService.lyricsLines
+            readonly property real nowPos: LyricsService.currentPosition()
+            readonly property bool instrumental: root.backgroundEnabled && LyricsService.playing && LyricsService.synced && root.instrumentalNow && !root.songDone
+            opacity: instrumental ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 900; easing.type: Easing.InOutSine } }
+            Repeater {
+                model: 5
+                delegate: Text {
+                    required property int index
+                    readonly property real phase: root.shimmer * 0.62 + index * 1.23
+                    text: ["♫", "♪", "♬", "·", "✧"][index]
+                    x: root.width * (0.12 + index * 0.18) + Math.sin(phase) * 22
+                    y: root.height * (0.25 + (index % 3) * 0.22) + Math.sin(phase * 0.72 + index) * 15
+                    color: root.albumBaseColor
+                    font.pixelSize: index === 0 ? 36 : 20 + (index % 3) * 5
+                    opacity: index === 0 ? 0.38 + 0.16 * (0.5 + 0.5 * Math.sin(phase)) : 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(phase))
+                }
+            }
             Text {
-                width: parent.width - 24
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.header
-                elide: Text.ElideRight
-                maximumLineCount: 1
-                font.family: Config.options.appearance.fontFamily
-                font.pixelSize: 10
-                color: Theme.textSecondary
-                opacity: 0.65
+                anchors.centerIn: parent
+                text: "𝄞"
+                color: root.albumGlowColor
+                font.pixelSize: 76 + root.beatPulse * 5
+                opacity: 0.26
+                scale: 1 + Math.sin(root.shimmer * 0.7) * 0.035
+            }
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: parent.height * 0.5 + Math.sin(root.shimmer * 0.8) * 14
+                width: parent.width * 0.74
+                height: 2
+                radius: 2
+                color: root.accentColor
+                opacity: 0.10
+                scale: 1 + Math.sin(root.shimmer) * 0.035
+            }
+        }
+
+        Repeater {
+            model: root.particlesEnabled ? 24 : 0
+            visible: root.backgroundEnabled
+            delegate: Text {
+                required property int index
+                readonly property real phase: root.shimmer + index * 1.41
+                text: index % 5 === 0 ? "✧" : (index % 3 === 0 ? "✦" : (index % 3 === 1 ? "·" : "˚"))
+                x: root.width / 2 + Math.sin(index * 2.2) * root.width * 0.36 + Math.cos(phase * 0.8) * (8 + index % 5 * 2)
+                y: root.height / 2 + Math.cos(index * 1.7) * root.height * 0.37 + Math.sin(phase) * (7 + index % 4 * 2)
+                color: index % 4 === 0 ? root.lyricColor : root.albumBaseColor
+                font.pixelSize: index % 5 === 0 ? 15 : (index % 3 === 0 ? 11 : 15)
+                opacity: 0.035 + (0.085 * (0.5 + 0.5 * Math.sin(phase + index * 0.21)))
             }
         }
 
         Item {
-            width: parent.width
-            height: parent.height - 20
-            clip: true
+            id: lyricStatus
+            anchors.centerIn: parent
+            width: Math.min(parent.width * 0.82, 440)
+            height: statusLabel.implicitHeight + 34
+            visible: LyricsService.lyricsLines.length === 0
+            z: 40
 
-            Column {
-                visible: root.service.synced
-                width: parent.width
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 5
-
-                Repeater {
-                    model: 5
-
-                    delegate: Text {
-                        required property int index
-
-                        readonly property int lineIdx: root.service.activeIndex - 2 + index
-                        readonly property int dist: root.service.activeIndex < 0 ? 99 : Math.abs(lineIdx - root.service.activeIndex)
-
-                        width: parent.width
-                        horizontalAlignment: Text.AlignLeft
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                        text: root.service.lineAt(lineIdx)
-                        color: Theme.textPrimary
-                        opacity: dist === 0 ? 1.0 : dist === 1 ? 0.5 : dist === 2 ? 0.22 : 0.0
-                        font.family: Config.options.appearance.fontFamily
-                        font.pixelSize: dist === 0
-                            ? Math.max(12, Math.min(18, root.height * 0.12))
-                            : Math.max(9, Math.min(12, root.height * 0.075))
-                        font.weight: dist === 0 ? Font.DemiBold : Font.Normal
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
-                    }
-                }
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: "#171522"
+                opacity: 0.88
+                border.width: 1
+                border.color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.42)
             }
-
-            Text {
-                visible: !root.service.synced
-                width: parent.width
+            Rectangle {
+                width: 7
+                height: 7
+                radius: 4
+                anchors.left: parent.left
+                anchors.leftMargin: 17
                 anchors.verticalCenter: parent.verticalCenter
-                wrapMode: Text.WordWrap
-                maximumLineCount: 6
-                elide: Text.ElideRight
-                text: {
-                    switch (root.service.status) {
-                    case "loading": return "Buscando letra…"
-                    case "no_info": return "Sin metadatos de la pista"
-                    case "not_found": return "Letra no encontrada"
-                    case "ok": return root.service.plain
-                    default: return "Sin reproducción"
-                    }
-                }
-                color: Theme.surfaceText
-                opacity: 0.55
-                font.family: Config.options.appearance.fontFamily
-                font.pixelSize: Math.max(10, Math.min(14, root.height * 0.085))
+                color: root.accentColor
+                opacity: 0.95
+            }
+            Text {
+                id: statusLabel
+                anchors.fill: parent
+                anchors.leftMargin: 34
+                anchors.rightMargin: 18
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.Wrap
+                text: LyricsService.activePlayer
+                    ? (LyricsService.status === "error" ? "No se encontraron letras para esta canción" : "Buscando letras…")
+                    : "Lyrica está lista · reproduce música para comenzar"
+                color: "#F7F4FF"
+                font.family: root.lyricFont
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                style: Text.Outline
+                styleColor: "#171522"
+                opacity: 1
             }
         }
+
+        Column {
+            id: stack
+            anchors.fill: parent
+            anchors.topMargin: 14
+            anchors.bottomMargin: 10
+            spacing: 0
+            opacity: root.songDone ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+            scale: root.bounceEnabled ? 1 + root.lyricBounce * 0.035 : 1
+            transformOrigin: Item.Center
+            // Only allocate a layer when the instrumental blur is actually active;
+            // an always-on outer layer hides nested blurred rows on transparent layer surfaces.
+            layer.enabled: root.blurEnabled && root.instrumentalNow
+            layer.effect: MultiEffect {
+                blurEnabled: root.blurEnabled && root.instrumentalNow
+                blur: root.blurEnabled && root.instrumentalNow ? 0.72 : 0
+                blurMax: 40
+            }
+
+            Repeater {
+                model: 7
+                delegate: Item {
+                    id: row
+                    required property int index
+                    width: stack.width
+                    height: root.rowHeight
+                    clip: false
+                    readonly property int dist: Math.abs(index - root.centerSlot)
+                    readonly property bool current: dist === 0
+                    readonly property real fade: root.instrumentalNow ? (current ? 0.12 : dist === 1 ? 0.08 : 0.045) : current ? 1 : dist === 1 ? 0.52 : dist === 2 ? 0.25 : 0.105
+                    readonly property real wheelTilt: current ? 0 : (index < root.centerSlot ? -1 : 1) * Math.min(8, dist * 2.15)
+                    readonly property string lyricText: LyricsService.slots[index] || ""
+                    readonly property string romanizedText: LyricsService.romajiSlots[index] || ""
+                    // Han without kana is treated as Chinese for display; romanize() uses pinyin for it.
+                    readonly property bool hanOnlyText: /[\u3400-\u9fff]/.test(lyricText) && !/[\u3040-\u30ff\uac00-\ud7af]/.test(lyricText)
+                    readonly property string displayText: hanOnlyText ? lyricText : (romanizedText.length > 0 ? romanizedText : lyricText)
+                    readonly property bool hasRomanization: romanizedText.length > 0 || (lyricText.length > 0 && !row.hanOnlyText)
+                    property real lyricFade: 1
+                    property real lyricOffset: 0
+                    property real enterTilt: 0
+                    Behavior on lyricOffset { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+
+                    onLyricTextChanged: {
+                        if (!lyricText) return
+                        lyricFade = 0
+                        lyricOffset = 5
+                        enterTilt = 0
+                        lyricFadeTimer.restart()
+                    }
+                    Timer {
+                        id: lyricFadeTimer
+                        interval: 24
+                        onTriggered: {
+                            row.lyricFade = 1
+                            row.lyricOffset = 0
+                            row.enterTilt = 0
+                        }
+                    }
+
+                    readonly property var timedWords: root.activeLineWordSynced && LyricsService.activeIndex >= 0 ? (LyricsService.lyricsLines[LyricsService.activeIndex].words || []) : []
+                    readonly property string timedWordLine: root.normalizeLyricGeometry(timedWords.map(w => String(w.romaji || w.text || w.word || "")).join(""))
+                    readonly property string displayedWordLine: root.normalizeLyricGeometry(row.displayText || row.lyricText || "")
+                    readonly property bool wordGeometryValid: !!row.hasRomanization && timedWords.length > 1 && timedWordLine.length > 0 && timedWordLine === displayedWordLine && timedLineMetrics.width <= romanizedMain.width
+                    TextMetrics {
+                        id: wordPrefixMetrics
+                        font: romanizedMain.font
+                        text: root.wordPrefixText(row.displayText, row.timedWords, root.activeWordIndex)
+                    }
+                    TextMetrics {
+                        id: activeWordMetrics
+                        font: romanizedMain.font
+                        text: root.wordSliceText(row.displayText, row.timedWords, root.activeWordIndex)
+                    }
+                    TextMetrics {
+                        id: timedLineMetrics
+                        font: romanizedMain.font
+                        text: row.displayText
+                    }
+                    readonly property var measuredWordPoint: {
+                        const lineLeft = (romanizedMain.width - timedLineMetrics.width) / 2
+                        const localX = lineLeft + wordPrefixMetrics.width + activeWordMetrics.width * root.activeWordProgress
+                        const localY = Math.max(5, romanizedMain.height * 0.30) - Math.sin(root.activeWordProgress * Math.PI) * 1.8 - root.karaokeHop * 5.5
+                        return romanizedMain.mapToItem(row, localX, localY)
+                    }
+                    // In wave mode, the karaoke marker follows the same per-glyph displacement
+                    // as the character currently under the marker instead of crossing the static baseline.
+                    readonly property int waveBallGlyphIndex: Math.max(0, Math.min((row.displayText || "").length - 1,
+                        root.wordPrefixText(row.displayText, row.timedWords, root.activeWordIndex).length
+                        + Math.floor(root.wordSliceText(row.displayText, row.timedWords, root.activeWordIndex).length * root.activeWordProgress)))
+                    readonly property real waveBallOffset: root.waveLettersEnabled && row.current
+                        ? Math.sin(root.shimmer * root.waveSpeed + row.waveBallGlyphIndex * 0.58) * root.waveIntensity * 8
+                            - root.lyricBounce * 12
+                        : 0
+                    readonly property real measuredWordX: row.measuredWordPoint.x
+                    readonly property real measuredWordY: row.measuredWordPoint.y + row.waveBallOffset
+                    Rectangle {
+                        z: 80
+                        visible: root.karaokeBallEnabled && row.current && !row.hanOnlyText && root.activeLineWordSynced && row.wordGeometryValid && root.activeWordIndex >= 0 && !root.instrumentalNow
+                        width: 18
+                        height: 18
+                        radius: width / 2
+                        x: row.measuredWordX - width / 2
+                        y: row.measuredWordY - height / 2
+                        color: root.accentColor
+                        opacity: 0.17
+                        scale: 1 + root.karaokeHop * 0.10
+                    }
+                    Rectangle {
+                        id: phraseBall
+                        z: 81
+                        visible: root.karaokeBallEnabled && row.current && !row.hanOnlyText && root.activeLineWordSynced && row.wordGeometryValid && root.activeWordIndex >= 0 && !root.instrumentalNow
+                        width: 8
+                        height: 8
+                        radius: width / 2
+                        x: row.measuredWordX - width / 2
+                        y: row.measuredWordY - height / 2
+                        color: root.accentColor
+                        border.width: 1
+                        border.color: Qt.lighter(root.accentColor, 1.7)
+                        opacity: 1
+                        scale: (1 + root.audioEnergy * 0.035) + root.karaokeHop * 0.22
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: root.accentColor
+                            shadowBlur: 0.45
+                            shadowOpacity: 0.80
+                        }
+                        // X follows the word timestamp at frame rate; only the hop/scale animates, avoiding positional lag.
+                        Behavior on scale { NumberAnimation { duration: 75; easing.type: Easing.OutBack } }
+                    }
+                    Column {
+                        anchors.centerIn: parent
+                        width: parent.width - Math.max(36, root.width * 0.07)
+                        spacing: 1
+                        rotation: row.wheelTilt
+                        scale: row.current ? 1 : (row.dist === 1 ? 0.985 : 0.955)
+
+                        // Keep the focused lyric crisp and restore optical depth to surrounding lines.
+                        layer.enabled: root.blurEnabled && row.dist > 0 && !root.instrumentalNow
+                        layer.effect: MultiEffect {
+                            blurEnabled: true
+                            blur: row.dist === 1 ? 0.32 : row.dist === 2 ? 0.68 : 1.0
+                            blurMax: 36
+                            blurMultiplier: 0.75
+                            autoPaddingEnabled: true
+                        }
+
+                        transform: Translate { y: row.lyricOffset }
+                        Behavior on rotation { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                        Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                    
+
+
+                        // Keep the original Japanese script faintly behind its romanization; Chinese is shown natively.
+                        Item {
+                            width: parent.width
+                            height: row.current ? Math.min(68, root.rowHeight * 0.88) : Math.min(30, root.rowHeight * 0.40)
+                            Text {
+                                id: lyricOriginal
+                                width: parent.width
+                                height: parent.height
+                                y: romanizedMain.y
+                                scale: romanizedMain.scale
+                                transformOrigin: Item.Bottom
+                                text: row.lyricText
+                                color: root.albumGlowColor
+                                font.family: root.lyricFont
+                                font.pixelSize: row.current ? Math.min(36, root.rowHeight * 0.47) : row.dist === 1 ? Math.min(26, root.rowHeight * 0.35) : Math.min(21, root.rowHeight * 0.29)
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: 11
+                                maximumLineCount: 2
+                                wrapMode: Text.Wrap
+                                font.weight: Font.DemiBold
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideNone
+                                opacity: !row.hanOnlyText && row.hasRomanization && /[\u3040-\u30ff]/.test(row.lyricText) && !/[\uac00-\ud7af]/.test(row.lyricText) ? (root.instrumentalNow ? 0.015 : row.fade * 0.105) : 0
+                                style: Text.Outline
+                                styleColor: Qt.rgba(Qt.darker(root.albumGlowColor, 1.45).r, Qt.darker(root.albumGlowColor, 1.45).g, Qt.darker(root.albumGlowColor, 1.45).b, 0.72)
+                            }
+                            Text {
+                                id: romanizedMain
+                                x: row.current && root.bounceEnabled ? Math.sin(root.shimmer * 0.7) * root.lyricBounce * 0.65 : 0
+                                y: (row.hanOnlyText ? 0 : (parent.height - height) / 2) - (row.current ? root.lyricBounce * 2 : 0)
+                                width: parent.width
+                                height: row.hanOnlyText ? Math.max(20, parent.height - 15) : parent.height
+                                scale: root.bounceEnabled ? 1 + root.lyricBounce * 0.12 : 1
+                                transformOrigin: Item.Center
+                                transform: Rotation {
+                                    origin.x: romanizedMain.width / 2
+                                    origin.y: romanizedMain.height / 2
+                                    axis.x: 1
+                                    axis.y: 0
+                                    axis.z: 0
+                                    angle: row.current && root.bounceEnabled ? -root.lyricBounce * 5 : 0
+                                }
+                                Behavior on y { NumberAnimation { duration: 95; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 95; easing.type: Easing.OutCubic } }
+                                text: row.displayText
+                                color: row.current ? root.lyricColor : root.mutedColor
+                                font.family: root.lyricFont
+                                font.pixelSize: row.current ? Math.min(36, root.rowHeight * 0.47) : row.dist === 1 ? Math.min(26, root.rowHeight * 0.35) : Math.min(21, root.rowHeight * 0.29)
+                                font.weight: Math.round(row.current ? root.lyricFontWeight : Math.max(400, root.lyricFontWeight - 200))
+                                font.letterSpacing: row.current ? 0.15 : 0
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideNone
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: 11
+                                opacity: root.waveLettersEnabled && row.current ? 0 : (root.instrumentalNow ? 0.09 : row.fade * row.lyricFade)
+                                style: Text.Outline
+                                // Subtle +2% outline weight/intensity, keeping the existing look.
+                                styleColor: Qt.rgba(Qt.darker(row.current ? root.lyricColor : root.mutedColor, 2.35).r, Qt.darker(row.current ? root.lyricColor : root.mutedColor, 2.35).g, Qt.darker(row.current ? root.lyricColor : root.mutedColor, 2.35).b, 0.98)
+                                Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 360 } }
+                                Behavior on font.pixelSize { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+                            }
+                            // In wave mode this Text is measurement-only; the Row is the sole visible renderer.
+                            Item {
+                                id: waveGlyphLayer
+                                visible: row.current && root.waveLettersEnabled && !root.instrumentalNow && !root.songDone
+                                x: 0
+                                y: romanizedMain.y
+                                width: parent.width
+                                height: romanizedMain.height
+                                scale: romanizedMain.scale
+                                transformOrigin: Item.Center
+                                transform: Rotation {
+                                    origin.x: waveGlyphLayer.width / 2
+                                    origin.y: waveGlyphLayer.height / 2
+                                    axis.x: 1
+                                    axis.y: 0
+                                    axis.z: 0
+                                    angle: row.current && root.bounceEnabled ? -root.lyricBounce * 8 : 0
+                                }
+                                Row {
+                                    anchors.centerIn: parent
+                                    width: implicitWidth
+                                    height: implicitHeight
+                                    scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
+                                    spacing: 0
+                                    Repeater {
+                                        model: Array.from(row.displayText || "")
+                                        delegate: Text {
+                                            required property int index
+                                            required property string modelData
+                                            text: modelData === " " ? "\u00a0" : modelData
+                                            font: romanizedMain.font
+                                            color: romanizedMain.color
+                                            style: Text.Outline
+                                            styleColor: romanizedMain.styleColor
+                                            y: Math.sin(root.shimmer * root.waveSpeed + index * 0.58)
+                                                * root.waveIntensity * 8
+                                                - root.lyricBounce * 12
+                                            Behavior on y { NumberAnimation { duration: 80; easing.type: Easing.OutSine } }
+                                        }
+                                    }
+                                }
+                            }
+                            Item {
+                                visible: row.current && !root.instrumentalNow && !root.songDone
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.top: romanizedMain.bottom
+                                anchors.topMargin: 2
+                                width: Math.min(parent.width * 0.42, 280)
+                                height: 3
+                                Rectangle { anchors.fill: parent; radius: 2; color: Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.16) }
+                                Rectangle {
+                                    width: parent.width * root.lineProgress
+                                    height: parent.height
+                                    radius: 2
+                                    color: root.accentColor
+                                    opacity: 0.82
+                                    Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.Linear } }
+                                }
+                            }
+                            Text {
+                                id: chinesePinyin
+                                visible: row.hanOnlyText && row.hasRomanization && row.romanizedText !== row.lyricText && !root.instrumentalNow
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                width: parent.width
+                                height: 15
+                                text: row.romanizedText
+                                color: root.mutedColor
+                                font.family: root.lyricFont
+                                font.pixelSize: 13
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: 9
+                                maximumLineCount: 1
+                                elide: Text.ElideNone
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                opacity: 0.64 * row.lyricFade
+                            }
+
+
+                            // Small signal fragments, alpha-masked to the actual lyric glyphs.
+                            // Empty space in the text item's bounding box stays completely untouched.
+                            Item {
+                                id: glitchMaskLayer
+                                z: 22
+                                anchors.fill: romanizedMain
+                                visible: root.glitchEnabled && row.dist === 3 && row.lyricText.length > 0 && !root.instrumentalNow && !root.songDone
+                                clip: true
+
+                                Item {
+                                    id: glitchFragments
+                                    anchors.fill: parent
+                                    visible: false
+
+                                    Repeater {
+                                        model: 8
+                                        delegate: Rectangle {
+                                            required property int index
+                                            readonly property real seed: row.index * 19.73 + index * 47.17
+                                            readonly property real flicker: Math.sin(root.shimmer * (1.8 + index * 0.13) + seed * 2.1)
+                                            x: Math.abs(Math.sin(root.shimmer * (0.48 + index * 0.035) + seed)) * Math.max(1, parent.width - width)
+                                            y: Math.abs(Math.cos(root.shimmer * (0.57 + index * 0.027) + seed * 1.7)) * Math.max(1, parent.height - height)
+                                            width: Math.max(2, parent.width * (0.006 + Math.abs(Math.sin(seed * 2.3)) * 0.018))
+                                            height: 2 + Math.floor(Math.abs(Math.cos(seed * 4.1)) * 2)
+                                            radius: 0
+                                            color: index % 3 === 0 ? "#ff4fb8" : index % 3 === 1 ? "#5cf6ff" : "#f7f5ff"
+                                            opacity: flicker > 0.70 ? Math.min(0.82, (flicker - 0.70) * 2.5) : 0
+                                        }
+                                    }
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: glitchFragments
+                                    maskEnabled: true
+                                    maskSource: romanizedMain
+                                    maskThresholdMin: 0.08
+                                    maskSpreadAtMin: 0.02
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Material Symbols Rounded check-circle replaces the finished lyric stack.
+        Text {
+            anchors.centerIn: parent
+            text: "check_circle"
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 78
+            font.weight: Font.Normal
+            color: root.accentColor
+            visible: root.songDone
+            opacity: root.songDone ? 0.92 : 0
+            scale: 1 + Math.sin(root.shimmer * 0.8) * 0.018
+            Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        }
+
+        // Compact Material You controls appear only in edit/unlocked mode.
+        Rectangle {
+            id: sourcePill
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: 5
+            anchors.rightMargin: 20
+            visible: root.editing
+            radius: 14
+            color: Theme.surfaceContainerHigh
+            opacity: 0.92
+            width: controls.implicitWidth + 20
+            height: 34
+            border.width: 1
+            border.color: root.accentColor
+            Row {
+                id: controls
+                anchors.centerIn: parent
+                spacing: 7
+                Text {
+                    visible: root.transitionMark
+                    text: "check_circle"
+                    color: root.accentColor
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Repeater {
+                    model: [
+                        { key: "blur", on: "blur_on", off: "blur_off", tooltip: "Desenfoque: suaviza el brillo y los bordes." },
+                        { key: "bounce", on: "motion_photos_on", off: "motion_photos_off", tooltip: "Rebote: expansión sutil del texto con la música." },
+                        { key: "background", on: "cloud", off: "cloud_off", tooltip: "Nube procedural de fondo." },
+                        { key: "glitch", on: "graphic_eq", off: "linear_scale", tooltip: "Glitch RGB en las líneas más lejanas." },
+                        { key: "particles", on: "flare", off: "flare", tooltip: "Partículas decorativas dentro de la nube." },
+                        { key: "karaoke", on: "lyrics", off: "lyrics", tooltip: "Bola de karaoke sincronizada por palabra." }
+                    ]
+                    delegate: Text {
+                        required property var modelData
+                        readonly property bool enabledFeature: root.featureEnabled(modelData.key)
+                        text: enabledFeature ? modelData.on : modelData.off
+                        color: root.accentColor
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 17
+                        opacity: enabledFeature ? 1.0 : 0.42
+                        scale: toggleMouse.containsMouse ? 1.10 : 1.0
+                        anchors.verticalCenter: parent.verticalCenter
+                        ToolTip.text: modelData.tooltip
+                        ToolTip.visible: toggleMouse.containsMouse
+                        ToolTip.delay: 420
+                        ToolTip.timeout: 2600
+                        Behavior on opacity { NumberAnimation { duration: 130 } }
+                        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                        MouseArea {
+                            id: toggleMouse
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.toggleFeature(modelData.key)
+                        }
+                    }
+                }
+                Text {
+                    id: settingsToggle
+                    text: root.settingsOpen ? "close" : "tune"
+                    color: root.accentColor
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    ToolTip.text: "Abrir Lyrica Studio"
+                    ToolTip.visible: settingsMouse.containsMouse
+                    ToolTip.delay: 350
+                    MouseArea {
+                        id: settingsMouse
+                        anchors.fill: parent
+                        anchors.margins: -4
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.settingsOpen = !root.settingsOpen
+                    }
+                }
+                Rectangle { width: 1; height: 18; color: root.accentColor; opacity: 0.36; anchors.verticalCenter: parent.verticalCenter }
+                Text {
+                    id: sourceToggle
+                    text: root.showSourceEnabled ? "closed_caption" : "info"
+                    color: root.accentColor
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 17
+                    anchors.verticalCenter: parent.verticalCenter
+                    scale: sourceMouse.containsMouse ? 1.08 : 1.0
+                    ToolTip.text: root.showSourceEnabled ? "Ocultar el proveedor actual" : "Mostrar el proveedor actual"
+                    ToolTip.visible: sourceMouse.containsMouse
+                    ToolTip.delay: 420
+                    ToolTip.timeout: 2600
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    MouseArea {
+                        id: sourceMouse
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.showSourceEnabled = !root.showSourceEnabled
+                            root.configEntry.showSource = root.showSourceEnabled
+                            if (root.configEntry.id)
+                                DesktopWidgets.setWidgetField(root.configEntry.id, "showSource", root.showSourceEnabled)
+                        }
+                    }
+                }
+                Text {
+                    id: sourceText
+                    visible: root.showSourceEnabled
+                    text: LyricsService.sourceLabel || "LYRICS"
+                    color: root.accentColor
+                    font.pixelSize: 10
+                    font.letterSpacing: 0.45
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: "delete_sweep"
+                    color: root.accentColor
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 17
+                    anchors.verticalCenter: parent.verticalCenter
+                    scale: cacheMouse.containsMouse ? 1.08 : 1.0
+                    ToolTip.text: "Borrar caché de letras para volver a buscarlas"
+                    ToolTip.visible: cacheMouse.containsMouse
+                    ToolTip.delay: 420
+                    ToolTip.timeout: 2600
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    MouseArea {
+                        id: cacheMouse
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: clearLyricsCache.running = true
+                    }
+                }
+            }
+        }
+    }
+
+    LyricaSettings {
+        id: lyricaSettings
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 46
+        anchors.rightMargin: 20
+        width: Math.min(480, Math.max(400, root.width * 0.40))
+        height: Math.min(root.height - 58, 540)
+        z: 100
+        configEntry: root.configEntry
+        open: root.settingsOpen && root.editing
+        accent: "#a9baff"
+        enableBlur: root.blurEnabled
+        enableBounce: root.bounceEnabled
+        enableBackground: root.backgroundEnabled
+        enableParticles: root.particlesEnabled
+        enableKaraokeBall: root.karaokeBallEnabled
+        enableWaveLetters: root.waveLettersEnabled
+        bounceIntensity: root.bounceIntensity
+        lyricFontWeight: root.lyricFontWeight
+        waveIntensity: root.waveIntensity
+        waveSpeed: root.waveSpeed
+        cloudOpacity: root.cloudOpacity
+        accentMode: root.accentMode
+        onSettingChanged: (key, value) => root.applyStudioSetting(key, value)
     }
 }

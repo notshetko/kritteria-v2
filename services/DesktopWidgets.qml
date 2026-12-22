@@ -22,26 +22,61 @@ Singleton {
         ]
     }
 
+    function lyricsDefaults() {
+        return {
+            showSource: true,
+            enableBlur: true,
+            enableBounce: true,
+            enableBackground: true,
+            enableGlitch: true,
+            enableParticles: true,
+            enableKaraokeBall: true,
+            enableWaveLetters: false,
+            bounceIntensity: 0.55,
+            lyricFontWeight: 750,
+            waveIntensity: 0.38,
+            waveSpeed: 1.0,
+            cloudOpacity: 0.42,
+            accentMode: "album"
+        }
+    }
+
+    function normalizeWidget(w) {
+        if (!w || typeof w !== "object")
+            return w
+        if (w.type === "lyrics") {
+            const defaults = root.lyricsDefaults()
+            for (const k in defaults) {
+                if (w[k] === undefined)
+                    w[k] = defaults[k]
+            }
+            if (!Number.isFinite(Number(w.w)) || Number(w.w) < 500)
+                w.w = 1240
+            if (!Number.isFinite(Number(w.h)) || Number(w.h) < 280)
+                w.h = 560
+        }
+        return w
+    }
+
     function save() {
         const data = []
         for (let i = 0; i < root.widgets.length; i++) {
             const w = root.widgets[i]
-            data.push({
-                id: w.id,
-                type: w.type,
-                x: Math.round(w.x),
-                y: Math.round(w.y),
-                w: w.w,
-                h: w.h,
-                mode: w.mode
-            })
+            const copy = {}
+            for (const k in w) {
+                if (typeof w[k] !== "function")
+                    copy[k] = w[k]
+            }
+            copy.x = Math.round(Number(w.x ?? 0))
+            copy.y = Math.round(Number(w.y ?? 0))
+            data.push(copy)
         }
         fileView.setText(JSON.stringify(data, null, 2))
     }
 
     function add(type) {
         const next = root.widgets.slice()
-        next.push({
+        const widget = {
             id: "w" + Date.now(),
             type: type,
             x: 40 + (next.length * 28) % 220,
@@ -49,7 +84,21 @@ Singleton {
             w: 360,
             h: 170,
             mode: "bars"
-        })
+        }
+        if (type === "lyrics") {
+            const screen = Quickshell.screens[0]
+            const screenWidth = screen ? screen.width : 1920
+            const screenHeight = screen ? screen.height : 1080
+            widget.w = 1240
+            widget.h = 560
+            widget.x = Math.max(20, Math.round((screenWidth - widget.w) / 2))
+            widget.y = Math.max(60, Math.round((screenHeight - widget.h) / 2))
+            const defaults = root.lyricsDefaults()
+            for (const k in defaults)
+                widget[k] = defaults[k]
+            delete widget.mode
+        }
+        next.push(widget)
         root.widgets = next
         root.save()
     }
@@ -83,6 +132,33 @@ Singleton {
 
     function commit() {
         root.save()
+    }
+
+    // Persist one field without replacing the widgets array, so live delegates
+    // (and open Lyrica Studio) keep their state while changes land in the JSON.
+    function setWidgetField(id, key, value) {
+        const list = root.widgets
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].id === id) {
+                list[i][key] = value
+                root.save()
+                return true
+            }
+        }
+        return false
+    }
+
+    function setWidgetFields(id, patch) {
+        const list = root.widgets
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].id === id) {
+                for (const key in patch)
+                    list[i][key] = patch[key]
+                root.save()
+                return true
+            }
+        }
+        return false
     }
 
     function toggleLock() {
@@ -124,7 +200,7 @@ Singleton {
             try {
                 const parsed = JSON.parse(fileView.text())
                 if (Array.isArray(parsed))
-                    root.widgets = parsed
+                    root.widgets = parsed.map(w => root.normalizeWidget(w))
             } catch (e) {
                 console.warn("DesktopWidgets: no se pudo parsear", e)
             }

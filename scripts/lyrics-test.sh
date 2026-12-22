@@ -29,7 +29,7 @@ PY
 read -r addr floating <<<"$(info)"
 
 if [ -z "${addr:-}" ]; then
-    hyprctl eval "hl.window_rule({ match={ title='^(Kritteria Lyrics Preview)\$' }, float=true, size={480,260}, workspace=$WORKSPACE })" >/dev/null 2>&1 || true
+    hyprctl eval "hl.window_rule({ match={ title='^(Kritteria Lyrics Preview)\$' }, float=true, size={1100,620}, workspace=$WORKSPACE })" >/dev/null 2>&1 || true
     KRITTERIA_TEST=lyrics setsid quickshell -c "$CONFIG" --no-color > "$LOG" 2>&1 < /dev/null &
     disown 2>/dev/null || true
     for _ in $(seq 1 40); do
