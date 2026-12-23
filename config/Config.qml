@@ -67,7 +67,7 @@ Singleton {
                 property list<string> specialWorkspaces: ["chat", "musica"]
                 property list<string> leftModules: ["workspaces", "specialWorkspaces", "activeWindow"]
                 property list<string> centerModules: ["dynamicIsland"]
-                property list<string> rightModules: ["keyboard", "utilities", "system"]
+                property list<string> rightModules: ["keyboard", "utilities", "clockWave", "system"]
             }
 
             property JsonObject appearance: JsonObject {
@@ -77,11 +77,23 @@ Singleton {
                 property int cornerRadius: 22
                 property string fontFamily: "Sans"
                 property string iconFontFamily: "Material Symbols Rounded"
+                property string profile: "Kritteria"
             }
 
             property JsonObject island: JsonObject {
                 property bool showVisualizer: true
                 property int visualizerBars: 14
+            }
+
+            property JsonObject notifications: JsonObject {
+                property int duration: 5000
+                property bool popups: true
+            }
+
+            property JsonObject dock: JsonObject {
+                property bool enabled: true
+                property bool autoHide: true
+                property list<string> pinnedApps: ["com.discord.libdiscord", "spotify-launcher", "steam", "kitty"]
             }
 
             property JsonObject desktop: JsonObject {

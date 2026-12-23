@@ -13,7 +13,7 @@ Item {
     property real maxBarHeight: 22
     property real minBarHeight: 2
     property real barOpacity: 0.65
-    property color color: Theme.accent
+    property color color: Theme.mint
 
     readonly property var values: CavaService.values
     readonly property real contentWidth: Math.max(0, bars * barWidth + Math.max(0, bars - 1) * barSpacing)

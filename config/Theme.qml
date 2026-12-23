@@ -95,6 +95,35 @@ Singleton {
     readonly property color danger: error
     readonly property color dangerContainer: errorContainer
 
+    // Kritteria v2 — estilo glass navy + menta del mockup.
+    // Se usa en barra, isla, dock, overview, tray y panel de ajustes;
+    // el tema dinámico de skwd-wall-v2 sigue alimentando el resto (Lyrica, etc.).
+    readonly property color glass: Qt.rgba(0.055, 0.070, 0.145, 0.94)
+    readonly property color glassSoft: Qt.rgba(0.085, 0.105, 0.20, 0.86)
+    readonly property color glassCard: Qt.rgba(0.125, 0.150, 0.265, 0.74)
+    readonly property color glassCardHover: Qt.rgba(0.17, 0.205, 0.35, 0.92)
+    readonly property color glassBorder: Qt.rgba(0.72, 0.80, 1.0, 0.12)
+    readonly property color glassBorderStrong: Qt.rgba(0.72, 0.80, 1.0, 0.22)
+    readonly property string profileName: Config.options.appearance.profile || "Kritteria"
+    readonly property color mint: {
+        switch (root.profileName) {
+            case "Ámbar": return "#ffc66d"
+            case "Lavanda": return "#b9a5ff"
+            case "Océano": return "#6fc8ff"
+            case "Rosa": return "#ff9bc2"
+            default: return "#66e3cf"
+        }
+    }
+    readonly property color mintStrong: Qt.darker(root.mint, 1.12)
+    readonly property color mintSoft: Qt.rgba(root.mint.r, root.mint.g, root.mint.b, 0.15)
+    readonly property color mintText: "#062a29"
+    readonly property color glassText: "#eef2ff"
+    readonly property color glassTextSecondary: "#aab6d6"
+    readonly property color glassTextMuted: "#7c88ab"
+    readonly property color dangerGlass: "#ff8fa3"
+    readonly property color scrimGlass: Qt.rgba(0.02, 0.03, 0.08, 0.58)
+    readonly property color shadeGlass: Qt.rgba(0.02, 0.03, 0.06, 0.30)
+
     function applyJson(raw) {
         if (!raw || raw.trim() === "") return
         try {

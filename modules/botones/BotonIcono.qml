@@ -14,12 +14,12 @@ Rectangle {
 
     signal clic()
 
-    width: 24
-    height: 24
-    radius: 7
+    width: 26
+    height: 26
+    radius: 8
     color: resaltado
-        ? (peligro ? Theme.errorContainer : Theme.primaryContainer)
-        : (area.containsMouse ? Theme.hoverBackground : "transparent")
+        ? (peligro ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.20) : Theme.mintSoft)
+        : (area.containsMouse ? Theme.glassCardHover : "transparent")
 
     Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -27,10 +27,10 @@ Rectangle {
         anchors.centerIn: parent
         text: root.icono
         font.family: Config.options.appearance.iconFontFamily
-        font.pixelSize: 16
+        font.pixelSize: 17
         color: root.resaltado
-            ? (root.peligro ? Theme.errorContainerText : Theme.primaryContainerText)
-            : (area.containsMouse ? Theme.textPrimary : Theme.textSecondary)
+            ? (root.peligro ? Theme.dangerGlass : Theme.mint)
+            : (area.containsMouse ? Theme.glassText : Theme.glassTextSecondary)
     }
 
     MouseArea {

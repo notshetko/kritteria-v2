@@ -33,8 +33,8 @@ Column {
         signal activated()
 
         height: parent.height
-        radius: Theme.radiusXs
-        color: area.containsMouse ? Theme.hoverBackground : "transparent"
+        radius: 12
+        color: area.containsMouse ? Theme.glassCardHover : "transparent"
 
         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -42,8 +42,8 @@ Column {
             anchors.centerIn: parent
             text: btn.glyph
             font.family: Config.options.appearance.iconFontFamily
-            font.pixelSize: 17
-            color: btn.accent ? Theme.accent : Theme.textSecondary
+            font.pixelSize: 18
+            color: btn.accent ? Theme.mint : Theme.glassTextSecondary
         }
 
         MouseArea {
@@ -65,29 +65,29 @@ Column {
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 28
-            height: 28
-            radius: 9
-            color: Theme.accentSoft
+            width: 32
+            height: 32
+            radius: 11
+            color: Theme.mintSoft
 
             Text {
                 anchors.centerIn: parent
                 text: "wallpaper"
                 font.family: Config.options.appearance.iconFontFamily
-                font.pixelSize: 16
-                color: Theme.accent
+                font.pixelSize: 17
+                color: Theme.mint
             }
         }
 
         Column {
-            width: parent.width - 38
+            width: parent.width - 42
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
 
             Text {
                 width: parent.width
                 text: root.title
-                color: Theme.textPrimary
+                color: Theme.glassText
                 font.family: Config.options.appearance.fontFamily
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
@@ -96,7 +96,7 @@ Column {
 
             Text {
                 text: root.kindLabel
-                color: Theme.textSecondary
+                color: Theme.glassTextSecondary
                 font.family: Config.options.appearance.fontFamily
                 font.pixelSize: 9
             }
@@ -105,14 +105,16 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: 38
+        height: 40
         radius: 14
-        color: Theme.controlBackground
+        color: Theme.glassCard
+        border.width: 1
+        border.color: Theme.glassBorder
 
         Row {
             id: buttons
             anchors.fill: parent
-            anchors.margins: 2
+            anchors.margins: 3
             spacing: 2
 
             readonly property real buttonWidth: (width - spacing * 4) / 5
@@ -155,7 +157,7 @@ Column {
         visible: WallpaperService.lastError !== ""
         width: parent.width
         text: WallpaperService.lastError
-        color: Theme.danger
+        color: Theme.dangerGlass
         font.family: Config.options.appearance.fontFamily
         font.pixelSize: 9
         elide: Text.ElideRight

@@ -11,6 +11,10 @@ Singleton {
 
     property var widgets: []
     property bool loaded: false
+    // Contador para que los controles que leen campos mutados en sitio
+    // (p. ej. el widget de imagen) reaccionen sin recrear los delegates.
+    property int revision: 0
+    signal widgetUpdated(string id)
 
     readonly property bool locked: Config.options.desktop.widgetsLocked
     readonly property string filePath: Config.configDir + "/desktop-widgets.json"
@@ -55,6 +59,30 @@ Singleton {
             if (!Number.isFinite(Number(w.h)) || Number(w.h) < 280)
                 w.h = 560
         }
+        if (w.type === "imageWidget") {
+            if (typeof w.src !== "string")
+                w.src = ""
+            if (!Number.isFinite(Number(w.opacity)))
+                w.opacity = 1
+            if (!Number.isFinite(Number(w.radius)))
+                w.radius = 18
+            if (w.fillMode !== "cover" && w.fillMode !== "contain" && w.fillMode !== "stretch")
+                w.fillMode = "cover"
+            if (!Number.isFinite(Number(w.w)) || Number(w.w) < 120)
+                w.w = 360
+            if (!Number.isFinite(Number(w.h)) || Number(w.h) < 100)
+                w.h = 230
+        }
+        if (w.type === "systemGauge") {
+            if (!Number.isFinite(Number(w.w)) || Number(w.w) < 300)
+                w.w = 390
+            if (!Number.isFinite(Number(w.h)) || Number(w.h) < 120)
+                w.h = 150
+        }
+        if (w.type === "cavaVisualizer") {
+            if (w.mode !== "bars" && w.mode !== "mirror" && w.mode !== "ring" && w.mode !== "dots")
+                w.mode = "bars"
+        }
         return w
     }
 
@@ -97,6 +125,22 @@ Singleton {
             for (const k in defaults)
                 widget[k] = defaults[k]
             delete widget.mode
+        } else if (type === "imageWidget") {
+            widget.w = 360
+            widget.h = 230
+            widget.src = ""
+            widget.opacity = 1
+            widget.radius = 18
+            widget.fillMode = "cover"
+            delete widget.mode
+        } else if (type === "systemGauge") {
+            widget.w = 390
+            widget.h = 150
+            delete widget.mode
+        } else if (type === "cavaVisualizer") {
+            widget.w = 380
+            widget.h = 170
+            widget.mode = "bars"
         }
         next.push(widget)
         root.widgets = next
@@ -141,6 +185,8 @@ Singleton {
         for (let i = 0; i < list.length; i++) {
             if (list[i].id === id) {
                 list[i][key] = value
+                root.revision++
+                root.widgetUpdated(id)
                 root.save()
                 return true
             }
@@ -154,6 +200,8 @@ Singleton {
             if (list[i].id === id) {
                 for (const key in patch)
                     list[i][key] = patch[key]
+                root.revision++
+                root.widgetUpdated(id)
                 root.save()
                 return true
             }

@@ -15,7 +15,9 @@ Rectangle {
     implicitWidth: Math.min(140, label.implicitWidth + (root.artUrl !== "" ? 40 : 34))
     implicitHeight: 26
     radius: height / 2
-    color: area.containsMouse ? Theme.hoverBackground : Theme.controlBackground
+    color: area.containsMouse ? Theme.glassCardHover : Theme.glassCard
+    border.width: 1
+    border.color: Theme.glassBorder
 
     Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -36,7 +38,7 @@ Rectangle {
             text: root.icon
             font.family: Config.options.appearance.iconFontFamily
             font.pixelSize: 13
-            color: root.icon === "fiber_manual_record" ? Theme.danger : Theme.accent
+            color: root.icon === "fiber_manual_record" ? Theme.dangerGlass : Theme.mint
         }
 
         Text {
@@ -45,7 +47,7 @@ Rectangle {
             width: Math.min(implicitWidth, 92)
             text: root.title
             elide: Text.ElideRight
-            color: Theme.textPrimary
+            color: Theme.glassText
             font.family: Config.options.appearance.fontFamily
             font.pixelSize: 10
         }

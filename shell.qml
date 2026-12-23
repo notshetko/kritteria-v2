@@ -138,6 +138,34 @@ ShellRoot {
             return OverviewState.open
         }
 
+        function toggleSettings(): void {
+            UiState.toggleSettings()
+        }
+
+        function openSettings(tab: string): void {
+            UiState.openSettings(tab)
+        }
+
+        function closeSettings(): void {
+            UiState.closeSettings()
+        }
+
+        function toggleTray(): void {
+            UiState.toggleTray()
+        }
+
+        function openTray(): void {
+            UiState.openTray()
+        }
+
+        function closeTray(): void {
+            UiState.closeTray()
+        }
+
+        function toast(message: string): void {
+            ToastService.show(message, "check_circle")
+        }
+
         function addWidget(type: string): void {
             DesktopWidgets.add(type)
         }

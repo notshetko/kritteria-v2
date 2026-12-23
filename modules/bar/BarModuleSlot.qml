@@ -23,6 +23,7 @@ Loader {
             case "clock": return clockComp
             case "keyboard": return keyboardComp
             case "utilities": return utilitiesComp
+            case "clockWave": return clockWaveComp
             case "system": return systemComp
             default: return null
         }
@@ -61,6 +62,11 @@ Loader {
     Component {
         id: utilitiesComp
         BotonesUtilidad { vertical: root.vertical }
+    }
+
+    Component {
+        id: clockWaveComp
+        ClockWave { vertical: root.vertical }
     }
 
     Component {

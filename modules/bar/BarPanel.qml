@@ -97,7 +97,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             visible: !root.floating
-            color: Theme.barBackground
+            color: Theme.glass
             Behavior on color { ColorAnimation { duration: 220 } }
 
             Rectangle {
@@ -109,7 +109,7 @@ PanelWindow {
                 }
                 width: root.vertical ? 1 : parent.width
                 height: root.vertical ? parent.height : 1
-                color: Theme.barBorder
+                color: Theme.glassBorderStrong
                 Behavior on color { ColorAnimation { duration: 220 } }
             }
         }
@@ -127,19 +127,19 @@ PanelWindow {
             bottomMargin: root.vertical ? 6 : 0
         }
         visible: Config.options.bar.leftModules.length > 0
-        width: root.vertical ? 34 : leftFlow.implicitWidth + 16
-        height: root.vertical ? leftFlow.implicitHeight + 16 : 34
+        width: root.vertical ? 36 : leftFlow.implicitWidth + 14
+        height: root.vertical ? leftFlow.implicitHeight + 14 : 36
         radius: height / 2
-        color: Theme.pillBackground
+        color: Theme.glass
         border.width: 1
-        border.color: Theme.pillBorder
+        border.color: Theme.glassBorderStrong
         Behavior on color { ColorAnimation { duration: 220 } }
 
         Grid {
             id: leftFlow
             anchors.centerIn: parent
             columns: root.vertical ? 1 : Math.max(1, Config.options.bar.leftModules.length)
-            spacing: 4
+            spacing: 3
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
 
@@ -166,19 +166,19 @@ PanelWindow {
             topMargin: root.vertical ? 6 : 0
         }
         visible: Config.options.bar.rightModules.length > 0
-        width: root.vertical ? 34 : rightFlow.implicitWidth + 16
-        height: root.vertical ? rightFlow.implicitHeight + 16 : 34
+        width: root.vertical ? 36 : rightFlow.implicitWidth + 14
+        height: root.vertical ? rightFlow.implicitHeight + 14 : 36
         radius: height / 2
-        color: Theme.pillBackground
+        color: Theme.glass
         border.width: 1
-        border.color: Theme.pillBorder
+        border.color: Theme.glassBorderStrong
         Behavior on color { ColorAnimation { duration: 220 } }
 
         Grid {
             id: rightFlow
             anchors.centerIn: parent
             columns: root.vertical ? 1 : Math.max(1, Config.options.bar.rightModules.length)
-            spacing: 4
+            spacing: 3
             verticalItemAlignment: Grid.AlignVCenter
             horizontalItemAlignment: Grid.AlignHCenter
 

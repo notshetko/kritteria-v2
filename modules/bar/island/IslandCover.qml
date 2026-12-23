@@ -8,14 +8,18 @@ Rectangle {
 
     property string source: ""
     property real size: 28
+    property real radius: Math.max(6, size * 0.28)
 
     implicitWidth: size
     implicitHeight: size
     width: size
     height: size
-    radius: Math.max(6, size * 0.28)
-    color: Theme.controlBackground
+    color: Theme.glassCard
     clip: true
+
+    // Sombra suave y borde para integrar la carátula con el fondo desenfocado.
+    border.width: 1
+    border.color: Qt.rgba(1, 1, 1, 0.10)
 
     Text {
         anchors.centerIn: parent
@@ -23,7 +27,7 @@ Rectangle {
         text: "music_note"
         font.family: Config.options.appearance.iconFontFamily
         font.pixelSize: Math.max(12, Math.round(root.size * 0.48))
-        color: Theme.textSecondary
+        color: Theme.glassTextSecondary
     }
 
     Image {

@@ -15,18 +15,18 @@ Item {
 
     signal moved(real value)
 
-    implicitHeight: 32
+    implicitHeight: 34
 
     Text {
         id: iconText
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        width: 24
+        width: 26
         horizontalAlignment: Text.AlignHCenter
         text: root.icon
         font.family: Config.options.appearance.iconFontFamily
-        font.pixelSize: 18
-        color: Theme.textSecondary
+        font.pixelSize: 19
+        color: Theme.mint
 
         MouseArea {
             anchors.fill: parent
@@ -40,17 +40,20 @@ Item {
         id: valuePill
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        width: 46
-        height: 22
-        radius: 11
-        color: Theme.controlBackground
+        width: 48
+        height: 24
+        radius: 12
+        color: Theme.glassCard
+        border.width: 1
+        border.color: Theme.glassBorder
 
         Text {
             anchors.centerIn: parent
             text: root.valueText
-            color: Theme.textSecondary
+            color: Theme.glassText
             font.family: Config.options.appearance.fontFamily
             font.pixelSize: 10
+            font.weight: Font.DemiBold
         }
     }
 
@@ -61,7 +64,7 @@ Item {
         anchors.right: valuePill.left
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        height: 32
+        height: 34
         from: root.from
         to: root.to
 
@@ -79,23 +82,25 @@ Item {
             width: slider.availableWidth
             height: 8
             radius: 4
-            color: Theme.controlBackground
+            color: Qt.rgba(1, 1, 1, 0.12)
 
             Rectangle {
                 width: slider.visualPosition * parent.width
                 height: parent.height
                 radius: 4
-                color: Theme.accent
+                color: Theme.mint
             }
         }
 
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
-            width: 16
-            height: 16
-            radius: 8
-            color: Theme.accent
+            width: 17
+            height: 17
+            radius: 9
+            color: Theme.mint
+            border.width: 2
+            border.color: Qt.rgba(0.03, 0.12, 0.14, 0.55)
         }
     }
 }

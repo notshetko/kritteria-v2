@@ -7,6 +7,12 @@ Singleton {
     id: root
 
     property bool open: false
+    property string requestedPage: ""
+
+    function openPage(page) {
+        root.requestedPage = page || ""
+        root.open = true
+    }
 
     function show() {
         root.open = true

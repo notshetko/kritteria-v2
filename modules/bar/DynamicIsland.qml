@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import qs.config
@@ -48,37 +49,37 @@ Rectangle {
             return root.page
         if (root.player && root.player.isPlaying)
             return "media"
-        if (NotificationService.count > 0)
-            return "notifications"
         return "controls"
     }
 
     implicitWidth: root.vertical ? 34
-        : (root.pinnedOpen ? 360 : root.glanceVisible ? root.glanceWidth : root.compactWidth)
+        : (root.pinnedOpen ? 388 : root.glanceVisible ? root.glanceWidth : root.compactWidth)
     implicitHeight: root.vertical ? 34
-        : (root.pinnedOpen ? panel.implicitHeight + 28 : root.glanceVisible ? 64 : 34)
-    radius: root.pinnedOpen ? Theme.radiusXl : height / 2
-    color: root.pinnedOpen ? Theme.islandExpandedBackground
-        : root.glanceVisible ? Theme.islandHoverBackground
-        : Theme.islandBackground
+        : (root.pinnedOpen ? panel.implicitHeight + 28 : root.glanceVisible ? 50 : 36)
+    radius: root.pinnedOpen ? 26 : height / 2
+    color: root.pinnedOpen ? Theme.glass : (root.glanceVisible ? Theme.glassSoft : Theme.glass)
     border.width: 1
-    border.color: Theme.islandBorder
+    border.color: root.pinnedOpen || root.glanceVisible ? Theme.glassBorderStrong : Theme.glassBorder
     clip: true
 
-    readonly property real compactWidth: Math.max(132, compactRow.implicitWidth + 20)
-    readonly property real glanceWidth: Math.max(160, glanceRow.implicitWidth + 28)
+    readonly property real compactWidth: Math.max(168, compactRow.implicitWidth + 26)
+    readonly property real glanceWidth: Math.max(200, glanceRow.implicitWidth + 30)
 
     Behavior on implicitWidth { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
     Behavior on implicitHeight { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
     Behavior on color { ColorAnimation { duration: 180 } }
+    Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
     HoverHandler { id: hover }
 
     onPinnedOpenChanged: {
         if (root.pinnedOpen)
             IslandState.open = true
-        else if (IslandState.open)
-            IslandState.open = false
+        else {
+            root.page = ""
+            if (IslandState.open)
+                IslandState.open = false
+        }
     }
 
     Connections {
@@ -87,11 +88,19 @@ Rectangle {
             if (!IslandState.open && root.pinnedOpen)
                 root.pinnedOpen = false
         }
+        function onRequestedPageChanged() {
+            if (IslandState.requestedPage !== "" && !root.vertical) {
+                root.page = IslandState.requestedPage
+                root.pinnedOpen = true
+                IslandState.open = true
+                IslandState.requestedPage = ""
+            }
+        }
     }
 
     Timer {
         id: autoCloseTimer
-        interval: 1000
+        interval: 2200
         repeat: false
         running: root.autoCloseEnabled && root.pinnedOpen && !hover.hovered
         onTriggered: root.pinnedOpen = false
@@ -107,8 +116,43 @@ Rectangle {
         z: 0
         acceptedButtons: Qt.LeftButton
         onClicked: {
-            if (!root.pinnedOpen)
+            if (!root.pinnedOpen) {
+                root.page = ""
                 root.pinnedOpen = true
+            }
+        }
+    }
+
+    // Fondo desenfocado de la carátula en la vista expandida de música.
+    Item {
+        anchors.fill: parent
+        visible: root.pinnedOpen && root.activePage === "media" && root.artUrl !== ""
+        opacity: 0.55
+        clip: true
+
+        Image {
+            id: backdropSource
+            anchors.fill: parent
+            source: root.artUrl
+            fillMode: Image.PreserveAspectCrop
+            visible: false
+            asynchronous: true
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: backdropSource
+            blurEnabled: true
+            blur: 1.0
+            blurMultiplier: 1.4
+            saturation: -0.15
+            brightness: 0.55
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.glass
+            opacity: 0.28
         }
     }
 
@@ -116,64 +160,75 @@ Rectangle {
     Row {
         id: compactRow
         anchors.centerIn: parent
-        spacing: 5
+        spacing: 7
         visible: !root.glanceVisible && !root.pinnedOpen
         z: 1
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !root.vertical
-            text: Qt.formatDateTime(clock.date, "ddd, dd/MM")
-            color: Theme.textSecondary
-            font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 10
-        }
-        Rectangle {
-            visible: !root.vertical
-            width: 1
-            height: 14
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.separator
-        }
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "hh:mm")
-            color: Theme.textPrimary
-            font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
-        }
         IslandCover {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.hasMedia && !root.vertical
             size: 24
             source: root.artUrl
         }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.hasMedia && !root.vertical
+            spacing: 0
+            width: Math.min(130, titleText.implicitWidth)
+            Text {
+                id: titleText
+                width: parent.width
+                text: root.player?.trackTitle || "Reproduciendo"
+                color: Theme.glassText
+                font.family: Config.options.appearance.fontFamily
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                width: parent.width
+                text: root.player?.trackArtist || root.player?.identity || ""
+                color: Theme.glassTextSecondary
+                font.family: Config.options.appearance.fontFamily
+                font.pixelSize: 8
+                elide: Text.ElideRight
+            }
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: !root.hasMedia && !root.vertical
+            text: Qt.formatDateTime(clock.date, "ddd dd MMM · hh:mm")
+            color: Theme.glassText
+            font.family: Config.options.appearance.fontFamily
+            font.pixelSize: 10
+            font.weight: Font.DemiBold
+        }
         IslandVisualizer {
             anchors.verticalCenter: parent.verticalCenter
             visible: Config.options.island.showVisualizer && root.mediaPlaying && !root.vertical
-            bars: 5
-            barWidth: 2
+            bars: 7
+            barWidth: 2.5
             barSpacing: 2
-            maxBarHeight: 12
+            maxBarHeight: 16
             minBarHeight: 2
-            barOpacity: 0.55
+            barOpacity: 0.6
+            color: Theme.mint
         }
         Rectangle {
-            visible: !root.hasMedia && (root.activities.length > 0 || NotificationService.count > 0) && !root.vertical
+            visible: !root.hasMedia && (root.activities.length > 0 || NotificationService.count > 0 || root.recording) && !root.vertical
             width: 22
             height: 22
-            radius: 7
+            radius: 8
             anchors.verticalCenter: parent.verticalCenter
-            color: root.recording ? Theme.errorContainer : Theme.accentSoft
-
+            color: root.recording ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.22)
+                : (NotificationService.count > 0 ? Theme.mintSoft : Theme.glassCard)
             Text {
                 anchors.centerIn: parent
                 text: root.recording ? "fiber_manual_record"
                     : NotificationService.count > 0 ? "notifications" : (root.activities[0]?.icon ?? "")
                 font.family: Config.options.appearance.iconFontFamily
                 font.pixelSize: 14
-                color: root.recording ? Theme.errorContainerText : Theme.accent
+                color: root.recording ? Theme.dangerGlass : Theme.mint
             }
         }
     }
@@ -182,8 +237,8 @@ Rectangle {
     Row {
         id: glanceRow
         anchors.fill: parent
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
+        anchors.leftMargin: 15
+        anchors.rightMargin: 15
         spacing: 8
         visible: root.glanceVisible && !root.pinnedOpen && !root.vertical
         z: 1
@@ -191,30 +246,32 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: Qt.formatDateTime(clock.date, "hh:mm")
-            color: Theme.textPrimary
+            color: Theme.glassText
             font.family: Config.options.appearance.fontFamily
             font.pixelSize: 12
-            font.weight: Font.DemiBold
+            font.weight: Font.Bold
         }
         Rectangle {
             width: 1
-            height: 20
+            height: 18
             anchors.verticalCenter: parent.verticalCenter
-            color: Theme.separator
+            color: Theme.glassBorderStrong
         }
-        Repeater {
-            model: root.activities
-            delegate: IslandActivity {
-                required property var modelData
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                icon: modelData.icon
-                title: modelData.title
-                artUrl: modelData.artUrl ?? ""
-                onActivated: {
-                    root.page = modelData.id === "media" ? "media" : "controls"
-                    root.pinnedOpen = true
-                }
-            }
+        IslandCover {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.hasMedia
+            size: 26
+            source: root.artUrl
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(150, implicitWidth)
+            text: root.hasMedia ? (root.player?.trackTitle ?? "") : "Dynamic Island · clic para abrir"
+            color: root.hasMedia ? Theme.glassText : Theme.glassTextSecondary
+            font.family: Config.options.appearance.fontFamily
+            font.pixelSize: 11
+            font.weight: root.hasMedia ? Font.DemiBold : Font.Normal
+            elide: Text.ElideRight
         }
         IslandVisualizer {
             anchors.verticalCenter: parent.verticalCenter
@@ -222,17 +279,19 @@ Rectangle {
             bars: 6
             barWidth: 2
             barSpacing: 2
-            maxBarHeight: 14
+            maxBarHeight: 15
             minBarHeight: 2
-            barOpacity: 0.55
+            barOpacity: 0.65
+            color: Theme.mint
         }
         Text {
-            visible: root.activities.length === 0
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "ddd, dd MMMM yyyy")
-            color: Theme.textSecondary
+            visible: !root.hasMedia && NotificationService.count > 0
+            text: NotificationService.count + " avisos"
+            color: Theme.mint
             font.family: Config.options.appearance.fontFamily
-            font.pixelSize: 11
+            font.pixelSize: 9
+            font.weight: Font.DemiBold
         }
     }
 
@@ -245,70 +304,93 @@ Rectangle {
         anchors.margins: 14
         spacing: 10
         visible: root.pinnedOpen && !root.vertical
+        z: 2
 
         Item {
             width: parent.width
             height: 28
 
-            Row {
+            Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "ddd dd MMM · hh:mm")
-                    color: Theme.textPrimary
-                    font.family: Config.options.appearance.fontFamily
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
+                text: Qt.formatDateTime(clock.date, "ddd dd MMM · hh:mm")
+                color: Theme.glassText
+                font.family: Config.options.appearance.fontFamily
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
             }
 
             Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
+                spacing: 2
 
                 component TabButton: Rectangle {
                     required property string pageId
                     required property string glyph
-                    width: 26
-                    height: 26
+                    width: 27
+                    height: 27
                     radius: 9
-                    color: root.activePage === pageId ? Theme.accentSoft
-                        : (tabArea.containsMouse ? Theme.hoverBackground : "transparent")
+                    color: root.activePage === pageId ? Theme.mint : (tabArea.containsMouse ? Theme.glassCardHover : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text {
                         anchors.centerIn: parent
                         text: parent.glyph
                         font.family: Config.options.appearance.iconFontFamily
                         font.pixelSize: 16
-                        color: root.activePage === parent.pageId ? Theme.accent : Theme.textSecondary
+                        color: root.activePage === parent.pageId ? Theme.mintText : Theme.glassTextSecondary
                     }
                     MouseArea {
                         id: tabArea
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.page = parent.pageId
+                        onClicked: {
+                            root.page = root.activePage === parent.pageId && root.page === parent.pageId ? "" : parent.pageId
+                        }
                     }
                 }
 
                 TabButton { pageId: "media"; glyph: "music_note" }
                 TabButton { pageId: "controls"; glyph: "tune" }
+                TabButton { pageId: "calendar"; glyph: "calendar_month" }
+                TabButton { pageId: "todos"; glyph: "checklist" }
                 TabButton { pageId: "notifications"; glyph: "notifications" }
 
                 Rectangle {
-                    width: 26
-                    height: 26
+                    width: 27
+                    height: 27
                     radius: 9
-                    color: closeArea.containsMouse ? Theme.hoverBackground : "transparent"
+                    color: settingsArea.containsMouse ? Theme.mintSoft : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "settings"
+                        font.family: Config.options.appearance.iconFontFamily
+                        font.pixelSize: 16
+                        color: settingsArea.containsMouse ? Theme.mint : Theme.glassTextSecondary
+                    }
+                    MouseArea {
+                        id: settingsArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.pinnedOpen = false
+                            UiState.openSettings()
+                        }
+                    }
+                }
+                Rectangle {
+                    width: 27
+                    height: 27
+                    radius: 9
+                    color: closeArea.containsMouse ? Theme.glassCardHover : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: "close"
                         font.family: Config.options.appearance.iconFontFamily
-                        font.pixelSize: 15
-                        color: Theme.textSecondary
+                        font.pixelSize: 16
+                        color: Theme.glassTextSecondary
                     }
                     MouseArea {
                         id: closeArea
@@ -321,7 +403,6 @@ Rectangle {
             }
         }
 
-
         Loader {
             id: pageLoader
             width: parent.width
@@ -331,26 +412,19 @@ Rectangle {
                 switch (root.activePage) {
                     case "media": return mediaPage
                     case "notifications": return notificationsPage
+                    case "calendar": return calendarPage
+                    case "todos": return todosPage
                     default: return controlsPage
                 }
             }
         }
     }
 
-    Component {
-        id: mediaPage
-        IslandMediaPage {
-            player: root.player
-        }
-    }
-    Component {
-        id: controlsPage
-        IslandControlsPage {}
-    }
-    Component {
-        id: notificationsPage
-        IslandNotificationsPage {}
-    }
+    Component { id: mediaPage; IslandMediaPage { player: root.player } }
+    Component { id: controlsPage; IslandControlsPage {} }
+    Component { id: notificationsPage; IslandNotificationsPage {} }
+    Component { id: calendarPage; IslandCalendarPage {} }
+    Component { id: todosPage; IslandTodosPage {} }
 
     onActivitiesChanged: {
         if (!root.activities.some(activity => activity.id === root.selectedActivity))

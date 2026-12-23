@@ -49,10 +49,10 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusLg
         color: frame.editing
-            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, frame.isLyrics ? 0.035 : 0.06)
+            ? Qt.rgba(Theme.mint.r, Theme.mint.g, Theme.mint.b, frame.isLyrics ? 0.03 : 0.055)
             : "transparent"
         border.width: frame.editing ? 1 : 0
-        border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+        border.color: Qt.rgba(Theme.mint.r, Theme.mint.g, Theme.mint.b, 0.65)
 
         Behavior on color { ColorAnimation { duration: 140 } }
     }
@@ -95,6 +95,8 @@ Item {
             switch (frame.widgetData.type) {
                 case "cavaVisualizer": return cavaComp
                 case "lyrics": return lyricsComp
+                case "imageWidget": return imageComp
+                case "systemGauge": return systemComp
                 default: return null
             }
         }
@@ -115,13 +117,13 @@ Item {
         width: 22
         height: 22
         radius: 8
-        color: Theme.accent
+        color: Theme.mint
         Text {
             anchors.centerIn: parent
             text: "drag_indicator"
             font.family: Config.options.appearance.iconFontFamily
             font.pixelSize: 12
-            color: Theme.accentText
+            color: Theme.mintText
         }
     }
 
@@ -142,7 +144,7 @@ Item {
 
         Behavior on opacity { NumberAnimation { duration: 150 } }
 
-        property color strokeCol: Theme.accentText
+        property color strokeCol: Theme.mintText
         onStrokeColChanged: requestPaint()
         Component.onCompleted: requestPaint()
 
@@ -210,5 +212,15 @@ Item {
     Component {
         id: lyricsComp
         LyricsWidget {}
+    }
+
+    Component {
+        id: imageComp
+        ImageWidget {}
+    }
+
+    Component {
+        id: systemComp
+        SystemGaugeWidget {}
     }
 }
